@@ -20,6 +20,7 @@
       --n: #15803d; --n-bg: rgba(21, 128, 61, 0.07); --s: #b45309; --s-bg: rgba(180, 83, 9, 0.08);
       --v: #b91c1c; --v-bg: rgba(185, 28, 28, 0.07); --ok: #15803d; --warn: #b45309; --error: #b91c1c;
       --answered: rgba(37, 99, 235, 0.55);
+      --flag: #7c3aed; --flag-bg: rgba(124, 58, 237, 0.10);   /* doubtful: a colour no answer and no other mark has */
       --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 8px rgba(15, 23, 42, 0.05);
     }
     @media (prefers-color-scheme: dark) {
@@ -30,6 +31,7 @@
         --n: #4ade80; --n-bg: rgba(74, 222, 128, 0.09); --s: #fbbf24; --s-bg: rgba(251, 191, 36, 0.09);
         --v: #f87171; --v-bg: rgba(248, 113, 113, 0.09); --ok: #4ade80; --warn: #fbbf24; --error: #f87171;
         --answered: rgba(96, 165, 250, 0.6);
+        --flag: #a78bfa; --flag-bg: rgba(167, 139, 250, 0.14);
         --shadow: none;
       }
     }
@@ -59,8 +61,23 @@
     #jumpBtn .chev { font-size: 10px; color: var(--muted); }
     #progressText { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sync { grid-area: sync; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted);
+    .right { grid-area: sync; display: inline-flex; align-items: center; gap: 8px; justify-self: end; min-width: 0; }
+    .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted);
             white-space: nowrap; }
+    /* The flagged beats: a count at the top (tap it: the list), and the pass through them in order */
+    #flagsChip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border-radius: 999px;
+                 font-size: 12.5px; font-weight: 600; color: var(--flag); border-color: var(--flag);
+                 background: var(--flag-bg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .flagicon { width: 14px; height: 14px; flex: none; }
+    .flagicon path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+    .flagicon .pennant { fill: currentColor; }
+    #passBar { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px;
+               border-radius: 10px; background: var(--flag-bg); color: var(--flag); font-size: 13px; font-weight: 600; }
+    #passBar .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                     font-variant-numeric: tabular-nums; }
+    #passDone { height: 30px; padding: 0 12px; font-size: 13px; font-weight: 600; color: var(--flag);
+                border-color: var(--flag); }
+    .top.passing .step { color: var(--flag); }
     .sync::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
     .sync.pending::before { background: var(--warn); }
     .sync.pending { color: var(--warn); }
@@ -119,6 +136,11 @@
     .primary .answer .k { font-size: 24px; }
     .primary .answer .w { font-size: 12.5px; }
     .secondary button { min-height: 52px; }
+    /* Two answers with a tag (2026-11-18): the class and a tag at the start of the note (#aberrant, #af), so the stored
+       answer stays one of the six and every loader reads it as before. */
+    .tagged { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .tagged .answer { min-height: 44px; flex-direction: row; gap: 8px; }
+    .tagged .answer .k { font-size: 15px; }
     .answer[data-answer="N"] { border-color: var(--n); background: var(--n-bg); }
     .answer[data-answer="S"] { border-color: var(--s); background: var(--s-bg); }
     .answer[data-answer="V"] { border-color: var(--v); background: var(--v-bg); }
@@ -132,10 +154,21 @@
     .answer.chosen .k, .answer.chosen .w { color: var(--surface) !important; }
     #back { font-weight: 600; font-size: 14px; border: 1.5px solid var(--target-edge); color: var(--target-edge); }
 
-    /* The note, under the answers: one quiet row until opened, so a beat without a note is still one tap */
+    /* The note, under the answers: one quiet row until opened, so a beat without a note is still one tap. Beside it
+       the flag: doubtful, to look at again; it never answers and never moves on */
     .note { display: flex; flex-direction: column; gap: 6px; }
-    #noteBtn { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 13px;
-               color: var(--muted); background: transparent; border-style: dashed; text-align: left; }
+    .noterow { display: flex; gap: 8px; min-width: 0; }
+    #noteBtn { flex: 1; min-width: 0; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+               font-size: 13px; color: var(--muted); background: transparent; border-style: dashed; text-align: left; }
+    #flagBtn { flex: none; height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px;
+               font-size: 13px; color: var(--muted); background: transparent; border-style: dashed; white-space: nowrap; }
+    #flagBtn .flagicon .pennant { fill: none; }
+    #flagBtn[aria-pressed="true"] { color: var(--flag); border-color: var(--flag); border-style: solid;
+                                    background: var(--flag-bg); font-weight: 600; }
+    #flagBtn[aria-pressed="true"] .flagicon .pennant { fill: currentColor; }
+    #reviewFlagged { align-self: flex-start; height: 36px; padding: 0 14px; font-size: 13px; font-weight: 600;
+                     color: var(--flag); border-color: var(--flag); background: var(--flag-bg);
+                     display: inline-flex; align-items: center; gap: 6px; }
     #noteBtn .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #noteBtn.on { color: var(--target-edge); border-color: var(--target-edge); border-style: solid; }
     #noteBtn .chev { font-size: 11px; transition: transform 0.15s ease; }
@@ -171,7 +204,9 @@
       #back { grid-column: 1 / -1; order: 1; }
       .lead { min-height: 40px; }
       .actions { overflow-y: auto; }                       /* an open note scrolls the column, never the page */
-      #noteBtn, .note .row button { height: 32px; }
+      #noteBtn, #flagBtn, .note .row button { height: 32px; }
+      #flagBtn { padding: 0 10px; }
+      #flagText { display: none; }                         /* the icon alone: the note keeps its words */
     }
     @media (min-width: 900px) and (min-height: 640px) {
       .actions, .top { width: 100%; max-width: 920px; margin: 0 auto; }
@@ -239,7 +274,12 @@
     .cell[data-a="V"] { background: var(--v-bg); } .cell[data-a="V"] b { color: var(--v); }
     .cell.noted::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px;
                          border-radius: 50%; background: var(--target-edge); }
+    .cell.flagged::before { content: ""; position: absolute; top: 4px; left: 5px; width: 8px; height: 10px;
+                            background: var(--flag); clip-path: polygon(0 0, 100% 30%, 0 60%); }
     .cell.here { outline: 2.5px solid var(--target-edge); outline-offset: 1px; }
+    .filters button[data-f="flag"] { color: var(--flag); border-color: var(--flag); }
+    .filters button[data-f="flag"][aria-pressed="true"] { color: var(--surface); background: var(--flag); }
+    #goFlagged { color: var(--flag); border-color: var(--flag); font-weight: 600; background: var(--flag-bg); }
     .legend { font-size: 12px; color: var(--muted); }
     @media (orientation: landscape) and (max-height: 540px) {
       #jumpDialog[open] { gap: 8px; padding: 10px 16px; }
@@ -259,7 +299,7 @@
     /* A new beat: the strip slides in from where it comes (later or earlier), the progress pulses, and the answers
        stay dimmed while a tap would still be ignored (GUARD_MS) or the beat is still loading */
     .answer { transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.12s ease; }
-    .actions.settling .answer { opacity: 0.45; }
+    .actions.settling .answer, .actions.settling #flagBtn { opacity: 0.45; }
     #scope.arrive-next { animation: arrive-next 0.22s ease-out; }
     #scope.arrive-back { animation: arrive-back 0.22s ease-out; }
     #progressText.arrive-next, #progressText.arrive-back { animation: pulse 0.5s ease-out; }
@@ -291,7 +331,12 @@
     <header class="top">
       <button id="jumpBtn" type="button" aria-haspopup="dialog" aria-keyshortcuts="G"><span
               id="progressText">Beat – of –</span><span class="chev" aria-hidden="true">▾</span></button>
-      <span class="sync" id="sync" role="status"></span>
+      <div class="right">
+        <button id="flagsChip" type="button" hidden aria-haspopup="dialog"><svg class="flagicon" viewBox="0 0 24 24"
+                aria-hidden="true"><path d="M5 21V3.5"/><path class="pennant" d="M5 4h12l-3 4.5 3 4.5H5z"/></svg><span
+                id="flagsCount">0</span></button>
+        <span class="sync" id="sync" role="status"></span>
+      </div>
       <div class="seekrow">
         <button class="step" id="prev" type="button" title="Previous beat (←)" aria-label="Previous beat"
                 aria-keyshortcuts="ArrowLeft">‹</button>
@@ -305,6 +350,9 @@
     </header>
 
     <main class="viewer">
+      <div id="passBar" role="status" hidden><svg class="flagicon" viewBox="0 0 24 24" aria-hidden="true"><path
+           d="M5 21V3.5"/><path class="pennant" d="M5 4h12l-3 4.5 3 4.5H5z"/></svg><span class="text"
+           id="passText">Flagged beats</span><button id="passDone" type="button" title="Back to every beat">Done</button></div>
       <canvas id="overview" aria-label="The whole strip; tap to move there"></canvas>
       <div id="scope" aria-label="The strip: drag to move, pinch to zoom, double-tap to centre the beat">
         <canvas id="rr" aria-hidden="true"></canvas>
@@ -312,6 +360,9 @@
         <canvas id="axis" aria-hidden="true"></canvas>
       </div>
       <div class="status" id="status" role="status"></div>
+      <button id="reviewFlagged" type="button" hidden><svg class="flagicon" viewBox="0 0 24 24" aria-hidden="true"><path
+              d="M5 21V3.5"/><path class="pennant" d="M5 4h12l-3 4.5 3 4.5H5z"/></svg><span
+              id="reviewFlaggedText">Review the flagged beats</span></button>
       <div class="sr-only" id="announce" aria-live="polite" aria-atomic="true"></div>
     </main>
 
@@ -343,10 +394,24 @@
         <button class="answer" data-answer="X" aria-keyshortcuts="X"><span class="k">X</span><span
                 class="w">Not a beat</span></button>
       </div>
+      <div class="tagged" role="group" aria-label="Answers with a tag">
+        <button class="answer" data-answer="S" data-tag="aberrant" aria-keyshortcuts="A"
+                title="A premature atrial beat conducted with a wide or odd QRS: saved as S, tagged #aberrant (A)"><span
+                class="k">S</span><span class="w">Aberrant PAC</span></button>
+        <button class="answer" data-answer="N" data-tag="af" aria-keyshortcuts="I"
+                title="A beat conducted normally during atrial fibrillation or flutter: saved as N, tagged #af (I)"><span
+                class="k">N</span><span class="w">Normal in AF</span></button>
+      </div>
       <div class="note">
-        <button id="noteBtn" aria-expanded="false" aria-controls="notePanel" aria-keyshortcuts="/"
-                title="An optional note on this beat, saved with its answer (/)"><span aria-hidden="true">✎</span><span
-                class="text" id="noteText">Add a note (optional)</span><span class="chev" aria-hidden="true">▾</span></button>
+        <div class="noterow">
+          <button id="noteBtn" aria-expanded="false" aria-controls="notePanel" aria-keyshortcuts="/"
+                  title="An optional note on this beat, saved with its answer (/)"><span aria-hidden="true">✎</span><span
+                  class="text" id="noteText">Add a note (optional)</span><span class="chev" aria-hidden="true">▾</span></button>
+          <button id="flagBtn" type="button" aria-pressed="false" aria-keyshortcuts="D" aria-label="Flag as doubtful" hidden
+                  title="Flag this beat as doubtful, to look at again when you have finished (D). It does not answer."><svg
+                  class="flagicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3.5"/><path class="pennant"
+                  d="M5 4h12l-3 4.5 3 4.5H5z"/></svg><span id="flagText">Flag</span></button>
+        </div>
         <div id="notePanel" hidden>
           <textarea id="note" maxlength="500" aria-label="Note on this beat"
                     placeholder="Saved with your answer to this beat"></textarea>
@@ -371,13 +436,24 @@
       <p>Label each beat by its origin: beats of an atrial run or atrial bigeminy are S; beats conducted in atrial
         fibrillation or flutter are N. Unsure between two: the more likely, and a note. Too noisy to read: Q if a QRS
         is there, X if none is. No class of any beat is shown, by design.</p>
+      <p>Two answers say more: <b>Aberrant PAC</b> (<kbd>A</kbd>) is an S beat conducted with a wide or odd QRS, and
+        <b>Normal in AF</b> (<kbd>I</kbd>) an N beat conducted during atrial fibrillation or flutter. Each is saved as
+        its class with a tag at the start of the note (#aberrant, #af); the plain S or N removes the tag. A fusion beat
+        is F.</p>
       <p>The beat to classify is in the blue band; small ticks mark the other beats, RR intervals are in ms. Drag to
         move, pinch to zoom, double-tap to centre. Grid: 0.2 s by 0.5 mV, fine lines 0.04 s by 0.1 mV.</p>
       <p>Moving between beats: drag or tap the bar at the top (blue where answered); the beat loads when you let go.
         ‹ and › step one beat. Tap the beat number to type a beat, or to see every beat with your answer. Back
         returns to the beat you were on before. A new answer moves on to the next beat not yet answered; a changed
         answer, to the next beat. Tapping the answer a beat already has, with its note unchanged, saves nothing new.</p>
-      <p>Keys: <kbd>N</kbd> <kbd>S</kbd> <kbd>V</kbd> <kbd>F</kbd> <kbd>Q</kbd> <kbd>X</kbd> answer,
+      <p class="flaghelp" hidden>Doubtful beats: tap <b>Flag</b> beside the note to mark a beat you want to look at
+        again, before or after answering it; tap it again to take the flag off. A flag is not an answer: give your best
+        answer as usual. The violet count at the top lists the flagged beats; when every beat is answered, <b>Review the
+        flagged beats</b> takes you through them in order (‹ › step between them, an answer moves on to the next flagged
+        one). A flag stays until you take it off.</p>
+      <p>Keys: <kbd>N</kbd> <kbd>S</kbd> <kbd>V</kbd> <kbd>F</kbd> <kbd>Q</kbd> <kbd>X</kbd> answer, <kbd>A</kbd>
+        Aberrant PAC, <kbd>I</kbd> Normal in AF,
+        <span class="flaghelp" hidden><kbd>D</kbd> flag as doubtful,</span>
         <kbd>Backspace</kbd> back, <kbd>←</kbd> <kbd>→</kbd> previous and next, <kbd>Page Up</kbd>
         <kbd>Page Down</kbd> ten beats, <kbd>Home</kbd> <kbd>End</kbd> first and last, <kbd>G</kbd> go to a beat,
         <kbd>Z</kbd> 30 s, <kbd>C</kbd> centre, <kbd>+</kbd> <kbd>−</kbd> gain, <kbd>/</kbd> note.</p>
@@ -399,13 +475,14 @@
         <button type="button" data-go="first">First</button>
         <button type="button" data-go="open" id="goOpen">First not answered</button>
         <button type="button" data-go="last">Last</button>
+        <button type="button" data-go="flagged" id="goFlagged" hidden>Review flagged</button>
       </div>
     </div>
     <div class="status error" id="jumpMsg" role="status"></div>
     <div class="filters" id="filters" role="group" aria-label="Show"></div>
     <div class="grid" id="jumpGrid" role="group" aria-label="Every beat, with your answer"></div>
-    <div class="legend">Every beat of the queue with your answer; a dot marks a note, the outline the beat on screen.
-      Tap one to go there.</div>
+    <div class="legend">Every beat of the queue with your answer; a dot marks a note, a violet pennant a flag, the
+      outline the beat on screen. Tap one to go there.</div>
   </dialog>
   <div id="toast" aria-hidden="true"></div>
 
@@ -414,13 +491,26 @@
     const QUEUE = new URLSearchParams(location.search).get("queue") || CONFIG.queue || "";
     const LABELS = {N: "Normal", S: "Supraventricular", V: "Ventricular", F: "Fusion", Q: "Unclassifiable",
                     X: "Not a beat"};
+    // An answer with a tag: its class (one of LABELS, as stored) and a tag at the start of the note. The tag comes
+    // from the button only; the plain answer takes it off. evaluation.review.answer_tags reads it back.
+    const TAGS = {aberrant: "Aberrant PAC", af: "Normal in AF"}, TAG_KEYS = {A: "aberrant", I: "af"};
+    const TAG_RE = /(^|\s)#(aberrant|af)(?=\s|$)/g;
+    function tagOf(note) { const m = /(?:^|\s)#(aberrant|af)(?=\s|$)/.exec(note || ""); return m ? m[1] : ""; }
+    function withTag(note, tag) {
+      const bare = (note || "").replace(TAG_RE, " ").replace(/\s+/g, " ").trim();
+      return (tag ? `#${tag}` + (bare ? " " + bare : "") : bare).slice(0, NOTE_MAX);
+    }
+    function answerButton(value, tag) {
+      return document.querySelector(`button.answer[data-answer="${value}"]` + (tag ? `[data-tag="${tag}"]` : ":not([data-tag])"));
+    }
     const PAGE = 1000, PREFETCH = 4, KEEP = 24, RETRY_MS = 10000, NOTE_MAX = 500;
     const GUARD_MS = 300;          // a tap this soon after a beat appears is ignored: it was meant for the beat before
     const MIN_VIEW = 2;            // s, the closest zoom
     const state = {total: 0, ids: [], mine: new Map(), position: null, item: null, gain: 1, view: 10, center: 0,
                    custom: false, shownAt: 0, started: 0, busy: false, ticket: 0, trail: [], said: "", user: null, code: "",
                    outbox: [], kept: true, flushing: false, retry: null, strips: new Map(), frame: 0,
-                   drafts: new Map()};
+                   drafts: new Map(), flags: new Set(), flagsOn: false, flagbox: [], flagsKept: true,
+                   flagFlushing: false, flagRetry: null, pass: false, passBeats: new Set(), flagsRead: null, flagLog: []};
     const $ = (id) => document.getElementById(id);
     const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -455,8 +545,18 @@
         if (seeking.id === null) placeThumb(p);            // a beat arriving mid-drag does not pull the thumb away
       }
       $("thumb").hidden = p === null;
-      $("prev").disabled = p === null || p <= 0;
-      $("next").disabled = p === null || p >= state.total - 1;
+      $("prev").disabled = p === null || (state.pass ? prevFlagged(p) === null : p <= 0);
+      $("next").disabled = p === null || (state.pass ? nextFlagged(p) === null : p >= state.total - 1);
+      $("prev").title = state.pass ? "Previous flagged beat (←)" : "Previous beat (←)";
+      $("next").title = state.pass ? "Next flagged beat (→)" : "Next beat (→)";
+      const nf = state.flags.size;
+      $("flagsChip").hidden = !state.flagsOn || !nf;
+      $("flagsCount").textContent = nf;
+      $("flagsChip").title = `${nf} beat${nf === 1 ? "" : "s"} flagged as doubtful: see them`;
+      $("flagsChip").setAttribute("aria-label", `${nf} flagged as doubtful. Show them`);
+      $("reviewFlagged").hidden = !nf || state.pass || answered < state.total;
+      $("reviewFlaggedText").textContent = `Review the ${nf} flagged beat${nf === 1 ? "" : "s"}`;
+      if (state.pass) showPass();
       drawSeek();
     }
 
@@ -475,15 +575,20 @@
     }
 
     function keepOutbox() { state.kept = keep("outbox", state.outbox); }
-    function keepProgress() { keep("progress", {code: state.code, ids: state.ids, mine: [...state.mine]}); }
+    function keepFlagbox() { state.flagsKept = keep("flagbox", state.flagbox); }
+    function keepProgress() {
+      keep("progress", {code: state.code, ids: state.ids, mine: [...state.mine], flags: [...state.flags],
+                        flagsOn: state.flagsOn});
+    }
 
-    function setSync() {
-      const n = state.outbox.length;
+    function setSync() {                                   // the answers and the flags not yet stored, together
+      const a = state.outbox.length, f = state.flagbox.length, n = a + f, kept = state.kept && state.flagsKept;
       $("sync").textContent = !n ? "Saved"
-        : `${navigator.onLine ? "" : "Offline · "}${n} waiting` + (state.kept ? "" : " · keep this page open");
+        : `${navigator.onLine ? "" : "Offline · "}${n} waiting` + (kept ? "" : " · keep this page open");
       $("sync").className = "sync" + (n ? " pending" : "");
-      $("sync").title = !n ? "Every answer is stored" : `${n} answer${n > 1 ? "s" : ""} kept in this browser, ` +
-                             "sent when the connection allows";
+      const what = [a ? `${a} answer${a > 1 ? "s" : ""}` : "", f ? `${f} flag${f > 1 ? "s" : ""}` : ""];
+      $("sync").title = !n ? `Every answer${state.flagsOn ? " and flag" : ""} is stored`
+                           : `${what.filter(Boolean).join(" and ")} kept in this browser, sent when the connection allows`;
     }
 
     function uuid() {
@@ -518,6 +623,84 @@
         setSync();
         if (state.outbox.length) state.retry = setTimeout(flush, RETRY_MS);
       }
+    }
+
+    // The flags (doubtful beats, to look at again) have an outbox of their own, sent the same way to review_flags:
+    // a flag held up never holds up an answer, and an answer never waits for a flag.
+    async function flushFlags() {
+      clearTimeout(state.flagRetry);
+      if (state.flagFlushing) return;
+      state.flagFlushing = true;
+      try {
+        while (state.flagbox.length) {
+          let result;
+          try { result = await sb.from("review_flags").insert(state.flagbox[0]); }
+          catch (e) { result = {error: {message: e.message}, status: 0}; }
+          const {error, status} = result;
+          if (error && error.code !== "23505") {
+            if (status >= 400 && status < 500 && status !== 401)
+              setStatus(`A flag was refused (${error.message}). It is kept in this browser and tried again; ` +
+                        "tell the study team.", true);
+            break;
+          }
+          state.flagbox.shift();
+          keepFlagbox();
+        }
+      } finally {
+        state.flagFlushing = false;
+        setSync();
+        if (state.flagbox.length) state.flagRetry = setTimeout(flushFlags, RETRY_MS);
+      }
+    }
+
+    function flushAll() { flush(); flushFlags(); }
+
+    async function readFlags() {                           // null: the project has no review_flags table yet
+      const rows = [];
+      for (;;) {
+        const {data, error, status} = await sb.from("review_flags").select("beat_id,flagged,seq").eq("queue", QUEUE)
+          .order("seq").range(rows.length, rows.length + PAGE - 1);
+        if (error) {
+          if (status === 404 || error.code === "PGRST205" || error.code === "42P01") return null;
+          throw new Error(error.message);
+        }
+        if (!data.length) return rows;
+        rows.push(...data);
+      }
+    }
+
+    function setFlag(id, on) { if (on) state.flags.add(id); else state.flags.delete(id); }
+
+    async function loadFlags() {                           // the project's flags; false when it cannot be reached now
+      const since = state.flagLog.length;                  // the taps made while the read is on its way win over it
+      let rows;
+      try { rows = await readFlags(); } catch (e) { return false; }
+      clearTimeout(state.flagsRead);
+      state.flagsRead = null;
+      if (rows === null) {                                 // no review_flags table: no flag shown, unless some wait
+        state.flagsOn = state.flagbox.length > 0;
+      } else {
+        state.flagsOn = true;
+        state.flags = new Set();
+        for (const f of rows) setFlag(f.beat_id, f.flagged);
+        for (const f of state.flagbox) setFlag(f.beat_id, f.flagged);
+        for (const [id, on] of state.flagLog.slice(since)) setFlag(id, on);
+      }
+      showFlagsOn();
+      if (state.user) keepProgress();
+      if (state.total) updateProgress();
+      if (state.item) showFlag();
+      return true;
+    }
+
+    function retryFlags() {
+      clearTimeout(state.flagsRead);
+      state.flagsRead = setTimeout(async () => { if (!(await loadFlags())) retryFlags(); }, RETRY_MS);
+    }
+
+    function showFlagsOn() {
+      $("flagBtn").hidden = !state.flagsOn;
+      for (const el of document.querySelectorAll(".flaghelp")) el.hidden = !state.flagsOn;
     }
 
     async function selectAll(query) {
@@ -563,8 +746,9 @@
 
     function showMine() {
       const mine = state.item && state.mine.get(state.item.id);
+      const tag = mine ? tagOf(mine.note) : "";
       for (const b of document.querySelectorAll("button.answer")) {
-        const on = !!mine && b.dataset.answer === mine.answer;
+        const on = !!mine && b.dataset.answer === mine.answer && (b.dataset.tag || "") === tag;
         b.classList.toggle("chosen", on);
         b.setAttribute("aria-pressed", on);
       }
@@ -583,6 +767,7 @@
       $("noteCount").textContent = `${$("note").value.length} / ${NOTE_MAX}`;
       $("noteDone").textContent = changed ? `Save with ${mine.answer}` : "Done";
       $("noteDone").dataset.save = changed ? mine.answer : "";
+      $("noteDone").dataset.tag = changed ? tagOf(mine.note) : "";
     }
 
     function openNote() {
@@ -654,13 +839,23 @@
       state.total = state.ids.length;
       state.outbox = readKept("outbox", []);
       for (const a of state.outbox) state.mine.set(a.beat_id, {answer: a.answer, note: a.notes || ""});
+      // The flags, read apart from the answers: a project without the review_flags table shows no flag, and a flag
+      // that cannot be read never stops the answers.
+      state.flagbox = readKept("flagbox", []);
+      if (kept) { state.flagsOn = !!kept.flagsOn; for (const id of kept.flags || []) state.flags.add(id); }
+      for (const f of state.flagbox) setFlag(f.beat_id, f.flagged);
+      if (state.flagbox.length) state.flagsOn = true;
+      showFlagsOn();
+      // Read alongside, never waited for: a slow or failing read (retried by supabase-js on a 503) must not hold up the
+      // first strip; it updates the flags when it comes, and is tried again until it does.
+      if (offline) retryFlags(); else loadFlags().then((ok) => { if (!ok) retryFlags(); });
       keepProgress();
       $("reviewer").textContent = state.code;
       $("login").hidden = true;
       $("app").hidden = false;
       updateProgress();
       setSync();
-      flush();
+      flushAll();
       await resume();
       if (offline && !state.item)
         setStatus("Offline: your progress is kept in this browser, and the beats load when the connection returns.",
@@ -670,7 +865,15 @@
     async function resume() {                              // the first beat not yet answered
       const next = nextOpen();
       await load(next === null ? 0 : next);
-      if (next === null && state.item) setStatus("Every beat is answered. You can still go back and change an answer.");
+      if (next === null && state.item) showDone(false);
+    }
+
+    function showDone(now) {                               // every beat answered: the flagged ones, if any, to review
+      const nf = state.flags.size;
+      setStatus((now ? "Every beat is answered. Thank you." : "Every beat is answered.") +
+                (nf ? ` You flagged ${nf} as doubtful: review ${nf === 1 ? "it" : "them"} below, or change any answer.`
+                    : " You can still go back and change an answer."));
+      updateProgress();
     }
 
     // ---- One beat: load, answer, back --------------------------------------------------------------------------
@@ -697,6 +900,7 @@
       state.started = state.shownAt = performance.now();
       settle(GUARD_MS);
       const mine = showMine();
+      showFlag();
       $("note").value = state.drafts.has(item.id) ? state.drafts.get(item.id) : mine ? mine.note : "";
       $("notePanel").hidden = true;                        // each beat starts with the note closed: one tap to answer
       $("note").blur();
@@ -707,7 +911,8 @@
       resetView();
       arrive(direction);
       announce(`${state.said}Beat ${position + 1} of ${state.total}, ` +
-               (mine ? `your answer ${LABELS[mine.answer]}.` : "not answered yet."));
+               (mine ? `your answer ${LABELS[mine.answer]}.` : "not answered yet.") +
+               (state.flags.has(item.id) ? " Flagged as doubtful." : ""));
       state.said = "";
       prefetch(position);
       return true;                                         // shown (false: out of range, failed, or overtaken)
@@ -741,12 +946,14 @@
       if (!state.item || state.busy || performance.now() - state.shownAt < GUARD_MS) return;
       state.busy = true;
       try {
-        const it = state.item, note = $("note").value.trim().slice(0, NOTE_MAX), before = state.mine.get(it.id);
-        press(button || document.querySelector(`button.answer[data-answer="${value}"]`));
+        const tag = button ? (button.dataset.tag || "") : "";
+        const it = state.item, note = withTag($("note").value.trim(), tag), before = state.mine.get(it.id);
+        const label = tag ? TAGS[tag] : LABELS[value];
+        press(button || answerButton(value, ""));
         if (before && before.answer === value && before.note === note) {
           state.drafts.delete(it.id);                      // the answer it has: nothing new to store, just move on
           toast(`${value} · unchanged`);
-          state.said = `Unchanged: ${LABELS[value]}. `;
+          state.said = `Unchanged: ${label}. `;
         } else {
           state.outbox.push({id: uuid(), queue: QUEUE, beat_id: it.id, answer: value,
                              latency_ms: Math.round(performance.now() - state.started), notes: note});
@@ -757,16 +964,22 @@
           showMine();
           setSync();
           flush();
-          toast(`${value} · ${LABELS[value]}`);
-          state.said = `Saved: ${LABELS[value]}. `;        // said with the next beat, so one does not cut off the other
+          toast(`${value} · ${label}`);
+          state.said = `Saved: ${label}. `;        // said with the next beat, so one does not cut off the other
         }
         state.trail.push(state.position);
         // A first answer goes on to the next beat not yet answered; a beat answered before (a second look, going
-        // back through the queue) goes on to the beat after it, so the review continues in order from there.
+        // back through the queue) goes on to the beat after it, so the review continues in order from there. In the
+        // pass through the flagged beats, an answer goes on to the next flagged beat, and after the last one ends it.
+        if (state.pass) {
+          const next = nextFlagged(state.position);
+          if (next === null) { await load(state.position); endPass(true); } else await load(next);
+          return;
+        }
         const next = before && state.position + 1 < state.total ? state.position + 1 : nextOpen(state.position);
         if (next === null) {
           await load(state.position);
-          setStatus("Every beat is answered. Thank you. You can still go back and change an answer.");
+          showDone(true);
         } else {
           await load(next);
         }
@@ -782,7 +995,9 @@
         if (t !== state.position) to = t;                  // a step that went nowhere is skipped
       }
       press($("back"));
-      load(to === null ? state.position - 1 : to);
+      const target = to === null ? state.position - 1 : to;
+      if (state.pass && (target < 0 || !state.passBeats.has(state.ids[target]))) endPass(false);   // left the pass
+      load(target);
     }
 
     function press(button) {
@@ -800,9 +1015,9 @@
     let gridFilter = "all";
 
     function describe(p) {
-      const mine = state.mine.get(state.ids[p]);
-      return mine ? `your answer ${LABELS[mine.answer] || mine.answer}${mine.note ? ", with a note" : ""}`
-                  : "not answered";
+      const mine = state.mine.get(state.ids[p]), flag = state.flags.has(state.ids[p]) ? ", flagged as doubtful" : "";
+      return (mine ? `your answer ${LABELS[mine.answer] || mine.answer}${mine.note ? ", with a note" : ""}`
+                   : "not answered") + flag;
     }
 
     function placeThumb(p) { $("seek").style.setProperty("--f", (p + 0.5) / state.total); }
@@ -819,6 +1034,11 @@
         const x0 = Math.floor((a / state.total) * w), x1 = Math.ceil((p / state.total) * w);
         ctx.fillRect(x0, 0, Math.max(1, x1 - x0), h);
       }
+      if (!state.flags.size) return;
+      ctx.fillStyle = css("--flag");                       // the flagged beats, over the answered ones
+      const tick = Math.max(2 * (window.devicePixelRatio || 1), w / state.total);
+      for (let p = 0; p < state.total; p++)
+        if (state.flags.has(state.ids[p])) ctx.fillRect(Math.floor((p / state.total) * w), 0, Math.ceil(tick), h);
     }
 
     function seekAt(e) {                                   // the beat under the pointer
@@ -834,7 +1054,8 @@
       b.replaceChildren(`Beat ${p + 1} `);
       const of = document.createElement("span");
       of.className = "of";
-      of.textContent = mine ? `· ${mine.answer}${mine.note ? " ✎" : ""}` : "· not answered";
+      of.textContent = (mine ? `· ${mine.answer}${mine.note ? " ✎" : ""}` : "· not answered") +
+                       (state.flags.has(state.ids[p]) ? " · flagged" : "");
       b.append(of);
       b.hidden = false;
       const r = $("seek").getBoundingClientRect(), inset = $("seekMap").offsetLeft, half = b.offsetWidth / 2;
@@ -850,15 +1071,96 @@
       $("bubble").hidden = true;
     }
 
-    async function go(position) {                          // to a beat, keeping the way back
+    async function go(position, inPass = false) {          // to a beat, keeping the way back
       if (!state.total) return;
       position = clamp(position, 0, state.total - 1);
+      if (state.pass && !inPass && !state.passBeats.has(state.ids[position])) endPass(false);   // left the flagged beats
       const from = state.position;
       if (position === from) { updateProgress(); return; }
       if (await load(position) && from !== null) state.trail.push(from);
     }
 
-    function step(by) { go((state.position === null ? 0 : state.position) + by); }
+    function step(by) {
+      if (state.pass && Math.abs(by) === 1 && state.position !== null) {   // in a pass: the flagged beats only
+        const p = by > 0 ? nextFlagged(state.position) : prevFlagged(state.position);
+        if (p === null) toast(by > 0 ? "The last flagged beat" : "The first flagged beat");
+        else go(p, true);
+        return;
+      }
+      go((state.position === null ? 0 : state.position) + by);
+    }
+
+    // ---- Flags: doubtful beats, to look at again; never an answer, never a move --------------------------------------
+    function nextFlagged(after = -1) {
+      for (let p = after + 1; p < state.total; p++) if (state.flags.has(state.ids[p])) return p;
+      return null;
+    }
+
+    function prevFlagged(before) {
+      for (let p = before - 1; p >= 0; p--) if (state.flags.has(state.ids[p])) return p;
+      return null;
+    }
+
+    function showFlag() {
+      const on = !!state.item && state.flags.has(state.item.id);
+      $("flagBtn").setAttribute("aria-pressed", on);
+      $("flagText").textContent = on ? "Flagged" : "Flag";
+      $("flagBtn").title = on ? "Flagged as doubtful: tap to take the flag off (D)"
+        : "Flag this beat as doubtful, to look at again when you have finished (D). It does not answer.";
+    }
+
+    function toggleFlag() {
+      if (!state.flagsOn || !state.item || state.busy || performance.now() - state.shownAt < GUARD_MS) return;
+      const id = state.item.id, on = !state.flags.has(id);
+      setFlag(id, on);
+      state.flagLog.push([id, on]);
+      if (state.pass && on) state.passBeats.add(id);
+      state.flagbox.push({id: uuid(), queue: QUEUE, beat_id: id, flagged: on});
+      keepFlagbox();
+      keepProgress();
+      press($("flagBtn"));
+      showFlag();
+      updateProgress();
+      setSync();
+      flushFlags();
+      toast(on ? "Flagged as doubtful" : "Flag taken off");
+      announce(on ? "Flagged as doubtful." : "Flag taken off.");
+    }
+
+    function startPass() {                                 // the flagged beats in order, from the first
+      const first = nextFlagged(-1);
+      if (first === null) return;
+      if ($("jumpDialog").open) $("jumpDialog").close();
+      state.pass = true;
+      state.passBeats = new Set(state.flags);              // a beat flagged now or later in this pass belongs to it
+      document.querySelector(".top").classList.add("passing");
+      $("passBar").hidden = false;
+      go(first, true);
+      updateProgress();
+    }
+
+    function showPass() {
+      const p = state.position, nf = state.flags.size;
+      let k = 0;
+      for (let q = 0; q <= p; q++) if (state.flags.has(state.ids[q])) k++;
+      $("passText").textContent = p !== null && state.flags.has(state.ids[p]) ? `Flagged beat ${k} of ${nf}`
+        : `Flag taken off · ${nf} still flagged`;
+    }
+
+    function endPass(last) {
+      if (!state.pass) return;
+      state.pass = false;
+      state.passBeats = new Set();
+      document.querySelector(".top").classList.remove("passing");
+      $("passBar").hidden = true;
+      updateProgress();
+      if (last) {
+        const nf = state.flags.size;
+        setStatus("That was the last flagged beat. " + (nf ? `${nf} ${nf === 1 ? "is" : "are"} still flagged: the ` +
+                  "violet count at the top lists them." : "No beat is flagged now."));
+        toast("End of the flagged beats");
+      }
+    }
 
     $("seek").addEventListener("pointerdown", (e) => {
       if (!state.total || e.button > 0) return;
@@ -889,8 +1191,9 @@
       step(by);
     });
 
-    function openJump() {
+    function openJump(filter) {
       if (!state.total || document.querySelector("dialog[open]")) return;
+      if (typeof filter === "string") gridFilter = filter;
       $("jumpTo").max = state.total;
       $("jumpTo").value = state.position === null ? "" : state.position + 1;
       $("jumpOf").textContent = `of ${state.total}`;
@@ -898,6 +1201,8 @@
       const open = nextOpen();
       $("goOpen").hidden = open === null;
       if (open !== null) $("goOpen").textContent = `First not answered · ${open + 1}`;
+      $("goFlagged").hidden = !state.flags.size;
+      $("goFlagged").textContent = `Review flagged · ${state.flags.size}`;
       buildGrid();
       $("jumpDialog").returnValue = "";
       $("jumpDialog").showModal();
@@ -912,7 +1217,7 @@
     }
 
     function buildGrid() {                                 // every beat: its number, your answer, a dot for a note
-      const counts = {all: state.total, open: 0, note: 0, N: 0, S: 0, V: 0, F: 0, Q: 0, X: 0};
+      const counts = {all: state.total, flag: 0, open: 0, note: 0, N: 0, S: 0, V: 0, F: 0, Q: 0, X: 0};
       const cells = document.createDocumentFragment();
       for (let p = 0; p < state.total; p++) {
         const mine = state.mine.get(state.ids[p]), c = document.createElement("button");
@@ -930,13 +1235,14 @@
         } else {
           counts.open++;
         }
+        if (state.flags.has(state.ids[p])) { c.classList.add("flagged"); counts.flag++; }
         if (p === state.position) { c.classList.add("here"); c.setAttribute("aria-current", "true"); }
         c.setAttribute("aria-label", `Beat ${p + 1}, ${describe(p)}`);
         cells.append(c);
       }
       $("jumpGrid").replaceChildren(cells);
-      const chips = [["all", "All"], ["open", "Not answered"], ["N", "N"], ["S", "S"], ["V", "V"], ["F", "F"],
-                     ["Q", "Q"], ["X", "X"], ["note", "✎ Noted"]];
+      const chips = [["all", "All"], ["flag", "Flagged"], ["open", "Not answered"], ["N", "N"], ["S", "S"],
+                     ["V", "V"], ["F", "F"], ["Q", "Q"], ["X", "X"], ["note", "✎ Noted"]];
       if (!counts[gridFilter]) gridFilter = "all";         // a choice that now shows nothing falls back to all
       $("filters").replaceChildren(...chips.filter(([k]) => k === "all" || counts[k]).map(([k, label]) => {
         const b = document.createElement("button");
@@ -944,6 +1250,7 @@
         b.dataset.f = k;
         b.textContent = `${label} ${counts[k]}`;
         b.title = k === "all" ? "Every beat" : k === "open" ? "The beats not yet answered"
+          : k === "flag" ? "The beats you flagged as doubtful"
           : k === "note" ? "The beats you wrote a note on" : `The beats you answered ${LABELS[k]}`;
         return b;
       }));
@@ -954,6 +1261,7 @@
       for (const c of $("jumpGrid").children) {
         const a = c.dataset.a;
         c.hidden = !(gridFilter === "all" || (gridFilter === "open" ? !a
+          : gridFilter === "flag" ? c.classList.contains("flagged")
           : gridFilter === "note" ? c.classList.contains("noted") : a === gridFilter));
       }
       for (const b of $("filters").children) b.setAttribute("aria-pressed", b.dataset.f === gridFilter);
@@ -1199,7 +1507,12 @@
     $("back").addEventListener("click", back);
     $("prev").addEventListener("click", () => { press($("prev")); step(-1); });
     $("next").addEventListener("click", () => { press($("next")); step(1); });
-    $("jumpBtn").addEventListener("click", openJump);
+    $("jumpBtn").addEventListener("click", () => openJump());
+    $("flagBtn").addEventListener("click", toggleFlag);
+    $("flagsChip").addEventListener("click", () => openJump("flag"));
+    $("goFlagged").addEventListener("click", startPass);
+    $("reviewFlagged").addEventListener("click", startPass);
+    $("passDone").addEventListener("click", () => endPass(false));
     $("jumpClose").addEventListener("click", () => $("jumpDialog").close());
     $("jumpDialog").addEventListener("click", (e) => {     // a tap outside the box closes it; its padding and gaps do not
       const d = $("jumpDialog"), r = d.getBoundingClientRect();
@@ -1217,7 +1530,7 @@
       jumpTo(n - 1);
     });
     $("jumpTo").addEventListener("input", () => { $("jumpMsg").textContent = ""; });
-    for (const b of document.querySelectorAll(".quick button"))
+    for (const b of document.querySelectorAll(".quick button:not(#goFlagged)"))
       b.addEventListener("click", () => jumpTo(b.dataset.go === "first" ? 0 : b.dataset.go === "last" ? state.total - 1
                                                  : nextOpen()));
     $("filters").addEventListener("click", (e) => {
@@ -1242,16 +1555,16 @@
     $("note").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); closeNote(); } });
     $("noteClear").addEventListener("click", () => { $("note").value = ""; showNote(); $("note").focus(); });
     $("noteDone").addEventListener("click", () => {
-      const save = $("noteDone").dataset.save;
+      const save = $("noteDone").dataset.save, tag = $("noteDone").dataset.tag || "";
       closeNote();
-      if (save) answer(save);                              // a beat answered before: its answer again, with the note
+      if (save) answer(save, answerButton(save, tag));     // a beat answered before: its answer (and tag) again, with the note
     });
     $("infoBtn").addEventListener("click", () => { $("infoDialog").returnValue = ""; $("infoDialog").showModal(); });
     $("infoDialog").addEventListener("close", async () => {
       if ($("infoDialog").returnValue !== "signout") return;
-      const n = state.outbox.length;
-      if (n && !confirm(`${n} answer${n > 1 ? "s have" : " has"} not been sent yet. They stay in this browser and ` +
-                        "are sent when you next sign in here. Sign out?")) return;
+      const n = state.outbox.length + state.flagbox.length;
+      if (n && !confirm(`${n} answer${n > 1 ? "s or flags have" : " or flag has"} not been sent yet. They stay in ` +
+                        "this browser and are sent when you next sign in here. Sign out?")) return;
       await sb.auth.signOut();
       location.reload();
     });
@@ -1280,14 +1593,17 @@
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);   // the canvases take the new colours
     window.addEventListener("online", () => {
       setSync();
-      flush();
+      flushAll();
+      if (state.flagsRead !== null) loadFlags().then((ok) => { if (!ok) retryFlags(); });
       if (state.total && !state.item) resume();
     });
     window.addEventListener("offline", setSync);
     window.addEventListener("beforeunload", (e) => {
-      if (state.outbox.length && !state.kept) { e.preventDefault(); e.returnValue = ""; }
+      if ((state.outbox.length && !state.kept) || (state.flagbox.length && !state.flagsKept)) {
+        e.preventDefault(); e.returnValue = "";
+      }
     });
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) flush(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) flushAll(); });
     document.addEventListener("touchstart", () => {}, {passive: true});   // iOS Safari shows :active only with one
     document.addEventListener("keydown", (e) => {
       if (document.querySelector("dialog[open]")) return;  // a dialog handles its own keys (Esc closes it)
@@ -1295,6 +1611,7 @@
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const key = e.key.toUpperCase();
       if (LABELS[key]) { e.preventDefault(); answer(key); }
+      else if (TAG_KEYS[key]) { e.preventDefault(); const b = answerButton(TAG_KEYS[key] === "af" ? "N" : "S", TAG_KEYS[key]); answer(b.dataset.answer, b); }
       else if (e.key === "Backspace") { e.preventDefault(); back(); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
       else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
@@ -1303,6 +1620,7 @@
       else if (e.key === "Home") { e.preventDefault(); go(0); }
       else if (e.key === "End") { e.preventDefault(); go(state.total - 1); }
       else if (key === "G") { e.preventDefault(); openJump(); }
+      else if (key === "D") { e.preventDefault(); toggleFlag(); }
       else if (key === "Z") toggleWide();
       else if (key === "C") resetView();
       else if (e.key === "+" || e.key === "=") { state.gain *= 1.25; draw(); }
