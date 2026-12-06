@@ -450,7 +450,8 @@
         again, before or after answering it; tap it again to take the flag off. A flag is not an answer: give your best
         answer as usual. The violet count at the top lists the flagged beats; when every beat is answered, <b>Review the
         flagged beats</b> takes you through them in order (‹ › step between them, an answer moves on to the next flagged
-        one). A flag stays until you take it off.</p>
+        one). A flag stays until you take it off: <b>take it off once the beat is settled</b>, so that a flag left on
+        means the beat stayed doubtful.</p>
       <p>Keys: <kbd>N</kbd> <kbd>S</kbd> <kbd>V</kbd> <kbd>F</kbd> <kbd>Q</kbd> <kbd>X</kbd> answer, <kbd>A</kbd>
         Aberrant PAC, <kbd>I</kbd> Normal in AF,
         <span class="flaghelp" hidden><kbd>D</kbd> flag as doubtful,</span>
@@ -871,7 +872,8 @@
     function showDone(now) {                               // every beat answered: the flagged ones, if any, to review
       const nf = state.flags.size;
       setStatus((now ? "Every beat is answered. Thank you." : "Every beat is answered.") +
-                (nf ? ` You flagged ${nf} as doubtful: review ${nf === 1 ? "it" : "them"} below, or change any answer.`
+                (nf ? ` You flagged ${nf} as doubtful: review ${nf === 1 ? "it" : "them"} below, and take each flag off once the ` +
+                      "beat is settled, so that a flag left on means it stayed doubtful."
                     : " You can still go back and change an answer."));
       updateProgress();
     }
@@ -964,7 +966,7 @@
           showMine();
           setSync();
           flush();
-          toast(`${value} · ${label}`);
+          toast(`${value} · ${label}` + (state.flags.has(it.id) ? " · ⚑ still on: take it off once settled" : ""));
           state.said = `Saved: ${label}. `;        // said with the next beat, so one does not cut off the other
         }
         state.trail.push(state.position);
@@ -1156,8 +1158,8 @@
       updateProgress();
       if (last) {
         const nf = state.flags.size;
-        setStatus("That was the last flagged beat. " + (nf ? `${nf} ${nf === 1 ? "is" : "are"} still flagged: the ` +
-                  "violet count at the top lists them." : "No beat is flagged now."));
+        setStatus("That was the last flagged beat. " + (nf ? `${nf} ${nf === 1 ? "is" : "are"} still flagged: take the flag ` +
+                  "off any you have settled (⚑ or D); the violet count at the top lists them." : "No beat is flagged now."));
         toast("End of the flagged beats");
       }
     }
