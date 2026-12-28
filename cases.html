@@ -5,61 +5,155 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self' https://cdn.jsdelivr.net 'sha256-4fuR+bQDRMhZVGMONQYucubHbw/kcQr8s3RyoIzoPbw='; style-src 'unsafe-inline'; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self' https://cdn.jsdelivr.net 'sha256-CRzs469rWs9RdGY+edkAE3pfKWxFwtBG1SsBVXzQ3NA='; style-src 'unsafe-inline'; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'">
 <title>بازخوانی نوار قلب | ECGLab</title>
 <style>
-:root{color-scheme:light;--text:#142f40;--muted:#4b6471;--line:#cbd9dc;--green:#00675e;--pale:#e2f5ef}
+:root {
+ color-scheme:light dark;--text:#142f40;--muted:#496171;--line:#cbd9dc;--green:#00675e;--pale:#e2f5ef;
+ --surface:white;--bg:#f4f7f8;--paper:#fffdfa;--grid:#f8eae6;--major:#efd4cf;--blue:#2768cb;
+ --target:#337fe01c;--violet:#773bab;--lav:#f5edff;--orange:#9d470a;--warn:#fff3dc;
+ --n:#147839;--nBg:#e9f7ec;--v:#b72134;--vBg:#fff0f2;
+}
+@media(prefers-color-scheme:dark){
+ :root{--surface:#15232c;--text:#ebf3f6;--muted:#b1c2ce;--line:#39515e;--bg:#0b141a;--paper:#11181c;
+  --grid:#251f25;--major:#432c32;--blue:#82b5ff;--target:#75a7fe22;--green:#79ded0;--pale:#123f3c;
+  --violet:#d9b8ff;--lav:#322345;--orange:#ffc37e;--warn:#452f19;--n:#91e7ad;--nBg:#173d2b;--v:#ff9ea9;--vBg:#4a222b}
+}
 *{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:#f4f7f8;color:var(--text);font:16px/1.65 Tahoma,Arial,sans-serif}
-header{background:white;border-bottom:1px solid var(--line)}
-.wrap,main{max-width:1180px;margin:auto;padding:12px 20px}
-.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+[hidden],:empty:is(#status,#calipers,#saveStatus){display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Tahoma,Arial,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--line)}
+.wrap,main{max-width:1390px;margin:auto;padding:10px 20px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .between{justify-content:space-between}
 .brand{font:700 19px Arial;letter-spacing:-.4px;color:var(--green);display:flex;align-items:center;gap:7px}
-h1,h2,p{margin:0 0 8px}h1{font-size:23px}h2{font-size:19px}
+h1,h2,p{margin:0 0 8px}h1{font-size:23px}h2{font-size:18px}
 small,.hint,label{font-size:14px;color:var(--muted)}
-button,input,textarea,select{font:inherit;color:inherit;background:white;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 13px}
+button,input,textarea,select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 13px}
 button{cursor:pointer;touch-action:manipulation}
-button:hover:enabled{border-color:var(--green);background:var(--pale);color:var(--green)}
-button:disabled,fieldset:disabled{opacity:.58;cursor:default}
-:focus-visible{outline:3px solid #3885d3;outline-offset:2px}
-.primary,button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green);font-weight:bold}
-.secondary{color:var(--green);background:var(--pale);border-color:#a9d8cb}
-.login{background:white;padding:28px;border:1px solid var(--line);border-radius:13px;width:min(100%,410px);margin:7vh auto 0}
+button:disabled,fieldset:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.primary,button[aria-pressed=true]{background:var(--green);color:var(--surface);border-color:var(--green);font-weight:bold}
+.secondary{color:var(--green);background:var(--pale);border-color:var(--green)}
+.login{background:var(--surface);padding:28px;border:1px solid var(--line);border-radius:13px;width:min(100%,410px);margin:7vh auto 0}
 .login input,.login button{width:100%;margin:4px 0 14px}
 #status{color:var(--green);font-weight:bold;margin:8px auto;max-width:1138px}
-#status.error{color:#993914}
-#status.busy:before{content:'';display:inline-block;width:12px;height:12px;border:2px solid #bfd8cf;border-top-color:var(--green);border-radius:50%;margin-left:7px;animation:rotate .85s linear infinite}
+#status.error,#jumpMsg,#saveStatus{color:var(--orange)}
+#status.busy:before,#sync.busy:before{content:'';display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--green);border-radius:50%;margin-left:7px;animation:rotate .85s linear infinite}
 @keyframes rotate{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#status.busy:before{animation:none}}
 #home{max-width:790px;margin:5vh auto}
 #batches{border-top:1px solid var(--line);margin:22px 0}
 .category{padding:18px 0;border-bottom:1px solid var(--line)}
 .category strong{font-size:18px}
 progress{display:block;width:100%;height:8px;accent-color:var(--green);margin:8px 0}
-#toolbar{margin:8px 0}
+.reviewing main{padding-block:4px max(6px,env(safe-area-inset-bottom))}
+.reviewing .wrap{padding-block:4px}
+.reviewing .brand{display:none}
+#title{margin:0;color:var(--green);font-weight:bold;font-size:15px}
+.reviewing :is(.wrap,#view) button,.reviewing select{min-height:36px;font-size:14px;padding:4px 11px}
+.reviewing :is(.wrap,#browse) button{background:transparent;border-color:transparent}
+#info{border:1px solid var(--line)!important;width:36px;font-weight:bold;border-radius:50%;font-size:17px!important}
+#percent{font-weight:bold;color:var(--green);margin-inline:4px}
+#sync{font-size:13px;color:var(--green)}
+#sync.draft{color:var(--orange)}
+#browse #flagsChip,#noterow #flagBtn,#pass,#startFlags{background:var(--lav);color:var(--violet)}
+#noterow #flagBtn[aria-pressed=true]{border-color:var(--violet)}
+.flag{width:18px;height:18px;vertical-align:middle;stroke:currentColor;stroke-width:1.75;fill:none;margin-left:3px}
+#flagBtn[aria-pressed=true] svg,#flagsChip svg{fill:currentColor}
+#seekrow{gap:12px}
+#seekrow button{font:24px/1 Arial;width:40px;padding:0}
+#seekWrap{position:relative;flex:1;height:32px}
+#rail,#seek{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;cursor:pointer}
+#seek{opacity:0}
+#seekWrap:focus-within{outline:2px solid var(--blue);border-radius:6px}
+#bubble{position:absolute;top:30px;background:var(--text);color:var(--surface);border-radius:5px;padding:3px 8px;pointer-events:none;z-index:3;transform:translateX(-50%);white-space:nowrap;font-size:14px}
+#pass{padding:3px 10px;border-radius:5px;font-size:14px}
+#pass button{color:inherit;background:transparent;border:0}
+#task{padding:3px 0;text-align:center}
 #plots{display:flex;gap:10px;direction:ltr}
-figure{margin:0;flex:1;min-width:0;background:white;overflow:hidden;border:1px solid var(--line);border-radius:8px;padding:6px}
-figcaption{color:var(--muted);font:600 14px Arial;margin:2px 6px}
-canvas{display:block;width:100%;height:clamp(245px,34vh,410px);touch-action:pan-y;cursor:crosshair}
-#reading{font:bold 17px monospace;color:#92400e}#tools{margin:7px 0}
-#previous{padding:10px 14px;background:#fff3dc;border-right:3px solid #b56b22;white-space:pre-wrap;overflow-wrap:anywhere}
-#answers{border:0;margin:6px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px}
-#answers button{font-size:15px;line-height:1.55}
-#note{display:block;width:100%;resize:vertical;min-height:46px}
-#submit{min-width:160px}#navigation{margin:10px 0}
-#position{width:80px;text-align:center;padding:4px}
-#view{margin-top:7px}
+figure{position:relative;margin:0;flex:1;min-width:0;background:var(--paper);overflow:hidden;border:1px solid var(--line);border-radius:9px}
+figcaption{position:absolute;top:4px;left:8px;color:var(--muted);font:600 14px Arial;pointer-events:none}
+canvas{display:block;width:100%;height:clamp(244px,calc(100dvh - 420px),580px);touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.overview{height:30px;border-bottom:1px solid var(--line);cursor:ew-resize}
+#tools{margin:5px auto;max-width:580px}
+#tools button,#tools select{min-width:42px}
+#reading{font:bold 17px monospace;color:var(--orange)}
+#calipers{margin:3px 0;font-size:13px;min-height:36px}
+#fine button{min-width:40px}
+#previous{padding:6px 12px;background:var(--warn);border-right:3px solid var(--orange);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+#actions{margin:auto;max-width:850px}
+#answers{min-width:0;border:0;margin:5px 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#answers button{font-size:15px;line-height:1.45;min-height:49px;position:relative}
+#answers.beats{grid-template-columns:repeat(6,1fr);direction:ltr}
+#answers.beats button{display:flex;flex-direction:column;justify-content:center;align-items:center;grid-column:span 2;color:var(--ink,var(--text));background:var(--tint,var(--surface));font-size:13px}
+#answers.beats button:nth-child(n+7){grid-column:span 3;flex-direction:row;gap:7px;min-height:37px}
+#answers button b{font:700 20px Arial}
+#answers [value=N],#answers [value=af]{--ink:var(--n);--tint:var(--nBg)}
+#answers [value=V]{--ink:var(--v);--tint:var(--vBg)}
+#answers [value=S],#answers [value=aberrant]{--ink:var(--orange);--tint:var(--warn)}
+#answers.beats button[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+#answers button[aria-pressed=true]:after{content:'✓';position:absolute;top:3px;right:5px;font:700 14px Arial}
+#noteBtn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#note{display:block;width:100%;resize:vertical;margin:5px auto}
+#quickLabel{display:flex;align-items:center;gap:6px;font-size:13px}
+#quick{min-height:20px;accent-color:var(--green)}
+#submit{width:100%;margin-top:5px;min-height:44px!important;font-weight:bold}
+dialog{background:var(--surface);color:var(--text);width:min(94vw,580px);max-height:90dvh;border:1px solid var(--line);border-radius:14px;padding:16px}
+dialog::backdrop{background:#07172085}
+dialog p{font-size:14px}
+dialog .row{margin-bottom:10px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px}
+kbd{font:14px monospace;direction:ltr;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:2px;text-align:center}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(45px,1fr));gap:5px;max-height:42dvh;overflow:auto;padding:6px;margin-top:8px}
+#grid button{font-size:14px;padding:3px;position:relative}
+#grid button.resident{background:var(--warn);color:var(--orange)}
+#grid button.physician{background:var(--pale);color:var(--green)}
+#grid button[data-flag=true]:before{content:'';position:absolute;top:3px;right:3px;background:var(--violet);width:7px;height:7px;border-radius:50%}
+#grid button[aria-current=true]{outline:2px solid var(--blue)}
+#filters button,#startFlags{font-size:13px;padding:5px 8px;min-height:40px}
+#position{width:78px;text-align:center;padding:4px}
+#startFlags{display:block;margin:6px 0}
+@media(hover:hover){button:hover:enabled{border-color:var(--green)!important;box-shadow:inset 0 0 0 1px var(--green)}}
 @media(max-width:720px){
- .wrap,main{padding:9px 10px}body{font-size:15px}.row{gap:7px}
+ .wrap,main{padding:8px 10px}body{font-size:15px}.row{gap:5px}
  button,input,select{padding:5px 9px}h1{font-size:19px}h2{font-size:17px}
  .login{padding:18px}.category{padding:14px 0}.category strong{font-size:16px}
- #plots{flex-direction:column;gap:4px}figure{padding:3px}canvas{height:239px}
- #plots.pair canvas{height:180px}#answers{grid-template-columns:1fr 1fr}
- #submit{flex:auto;min-width:130px}#navigation button{flex:auto}
+ #plots{flex-direction:column;gap:4px}canvas{height:clamp(205px,calc(100dvh - 480px),390px)}
+ #plots.pair canvas:not(.overview){height:clamp(137px,calc(50dvh - 231px),270px)}
+ #plots .overview{height:25px}#answers{grid-template-columns:1fr 1fr}
  #home{margin-top:12px}.brand{font-size:16px}
+ .reviewing :is(.wrap,#view) button,.reviewing select{padding:4px 7px;font-size:13px}
+ #title{font-size:13px}#sync{font-size:12px}#answers button{font-size:13px;padding-inline:12px;min-height:44px}
+ #answers.beats button{font-size:12px;padding:3px;min-height:42px}
+ #answers button b{font-size:17px}
+ #answers.beats button:nth-child(n+7){min-height:35px}
+ #tools button,#fine button{min-width:35px}#tools select{padding-inline:3px}
+ #task{font-size:13px}
 }
+@media(max-height:520px) and (min-width:630px) and (orientation:landscape){
+ .reviewing .wrap{min-height:32px;padding-block:0}
+ #view{display:grid;grid-template-columns:minmax(0,1fr) 256px;direction:ltr;gap:2px 9px}
+ #view>*{direction:rtl}
+ #view #seekrow{direction:ltr;grid-row:1;grid-column:1}
+ #view #browse{grid-column:2;grid-row:1}
+ #viewer{grid-column:1;grid-row:2}
+ #actions{grid-column:2;grid-row:2;margin:0;width:100%}
+ #view #pass{grid-row:3;grid-column:2}
+ #plots{flex-direction:row}
+ #plots canvas:not(.overview){height:clamp(145px,calc(100dvh - 219px),290px)}
+ #task{font-size:13px}
+ #answers{grid-template-columns:repeat(2,1fr)}
+ #view button,#view select,.reviewing .wrap button{padding:3px 5px;font-size:12px;min-height:32px}
+ #view .row{gap:4px}
+ #answers.beats button{min-height:37px}
+ #answers button b{font-size:16px}
+ #view #info{width:26px}#sync{font-size:11px}
+ #view #jumpBtn{padding-inline:2px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#answers.pauses button[value=miss]{grid-column:1/-1;font-size:13px;min-height:33px;border-style:dashed}
+#saveStatus.guide{background:var(--warn);padding:6px;margin-top:3px;border-radius:4px;text-align:center;font-size:14px}
+#answers.pauses button{direction:rtl}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"
@@ -68,6 +162,7 @@ canvas{display:block;width:100%;height:clamp(245px,34vh,410px);touch-action:pan-
 <body>
 <header><div class="wrap row between">
  <span class="brand" dir="ltr"><svg width="35" height="24" viewBox="0 0 35 24" aria-hidden="true"><path d="M1 13H9L13 3L18 21L22 9L25 13H34" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg>ECGLab</span>
+ <h2 id="title" hidden></h2>
  <div class="row"><button id="back" hidden>فهرست بازخوانی</button><button id="logout" hidden>خروج</button></div>
 </div></header>
 <main>
@@ -87,33 +182,106 @@ canvas{display:block;width:100%;height:clamp(245px,34vh,410px);touch-action:pan-
   <small>نقش را کاربر انتخاب می‌کند. در حساب مشترک، هویت فرد جداگانه بررسی نمی‌شود. اطلاعات بیمار را در یادداشت ننویسید.</small>
  </section>
  <section id="view" hidden>
-  <div class="row between"><h2 id="title"></h2><div class="row"><input id="position" type="number" min="1" inputmode="numeric" aria-label="شماره مورد"><span id="total"></span><button id="jump">برو</button></div></div>
-  <progress id="progress" aria-label="پیشرفت بازخوانی"></progress>
-  <div class="row between" id="toolbar"><span id="task"></span><div class="row">
-   <label>بازه <select id="span" aria-label="ثانیه"><option>2</option><option>4</option><option>6</option><option>10</option><option>20</option><option>30</option></select> ثانیه</label>
-   <label>دامنه <select id="gain" dir="ltr"><option>0.01</option><option>0.1</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select></label>
-  </div></div>
-  <div id="plots">
-   <figure><figcaption id="caption" hidden>A</figcaption><canvas id="waveA" aria-label="نوار اول"></canvas></figure>
-   <figure id="second" hidden><figcaption>B</figcaption><canvas id="waveB" aria-label="نوار دوم"></canvas></figure>
+  <div class="row between" id="browse">
+   <button id="jumpBtn" aria-haspopup="dialog" aria-keyshortcuts="G"><b id="number"></b> <span id="percent"></span> ▾</button>
+   <div class="row"><span id="sync" role="status"></span>
+    <button id="flagsChip" aria-label="مرور موارد نشان‌دار"><svg class="flag"><use href="#pennant"/></svg><span id="flagCount"></span></button>
+    <button id="info" aria-label="راهنما و میان‌برها" aria-haspopup="dialog">؟</button>
+   </div>
   </div>
-  <div class="row between" id="tools"><span id="scale" class="hint">خط آبی مرکز بررسی است. خط عمودی کنار لید معادل ۰٫۵ میلی‌ولت است. ↕ یعنی بخشی از موج بیرون قاب است.</span>
-  <div class="row"><output dir="ltr" id="reading"></output><button id="clear">پاک کردن اندازه</button></div></div>
-  <details class="hint"><summary>نوار فیلترشده · ۱۲۸ هرتز</summary>در صورت قطع داده یا ناخوانا بودن موج، «نامشخص» را انتخاب کنید. اگر قله بیرون قاب است، بازه یا دامنهٔ نمایش را تغییر دهید.</details>
-  <div id="previous" hidden></div>
-  <div id="guide" hidden role="status" style="padding:6px 12px;color:#84390a;background:#fff3dc;border-radius:6px"></div>
-  <fieldset id="answers" aria-label="تشخیص"></fieldset>
-  <label>یادداشت اختیاری<textarea id="note" rows="1" maxlength="500" placeholder="بدون اطلاعات هویتی بیمار"></textarea></label>
-  <div class="row between" id="navigation"><button id="prev">قبلی</button><button id="skip">بعدی بدون ثبت</button><button id="submit" class="primary">ثبت و بعدی</button></div>
-  <div id="saveStatus" role="status"></div>
+  <div class="row" id="seekrow" dir="ltr">
+   <button id="prev" title="مورد قبلی" aria-label="قبلی">‹</button>
+   <div id="seekWrap"><canvas id="rail" aria-hidden="true"></canvas>
+    <input type="range" min="1" step="1" id="seek" aria-label="شمارهٔ مورد"><output id="bubble" hidden></output>
+   </div>
+   <button id="skip" title="بعدی بدون ثبت" aria-label="بعدی بدون ثبت">›</button>
+  </div>
+  <div id="pass" hidden class="row between"><span id="passText"></span><button id="allCases">همهٔ موارد</button></div>
+  <div id="viewer">
+   <div id="task" class="hint"></div>
+   <div id="plots">
+    <figure><figcaption id="caption" hidden>A</figcaption><canvas class="overview" id="overviewA" aria-label="نمای کلی نوار اول"></canvas><canvas id="waveA" aria-label="نوار اول"></canvas></figure>
+    <figure id="second" hidden><figcaption>B</figcaption><canvas class="overview" id="overviewB" aria-label="نمای کلی نوار دوم"></canvas><canvas id="waveB" aria-label="نوار دوم"></canvas></figure>
+   </div>
+   <div id="tools" class="row between">
+    <div class="row" dir="ltr">
+     <button id="wide" title="نمای کامل یا بازگشت به نمای نزدیک (Z)">۳۰ ث</button>
+     <button id="centre" title="بازگشت به مرکز (C)">مرکز</button>
+     <select id="span" dir="rtl" aria-label="بازهٔ نمایش"><option value="2">۲ ث</option><option value="4">۴ ث</option><option value="6">۶ ث</option><option value="10">۱۰ ث</option><option value="20">۲۰ ث</option><option value="30">۳۰ ث</option><option value="custom" hidden></option></select>
+    </div>
+    <div class="row" dir="ltr">
+     <button id="gainDown" aria-label="کاهش دامنه">−</button>
+     <select id="gain" aria-label="دامنه"><option value="0.01">×0.01</option><option value="0.1">×0.1</option><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="1.25">×1.25</option><option value="1.5">×1.5</option><option value="2">×2</option><option value="3">×3</option><option value="4">×4</option></select>
+     <button id="gainUp" aria-label="افزایش دامنه">+</button>
+    </div>
+   </div>
+   <div class="row between" id="calipers">
+    <output dir="ltr" id="reading" aria-live="polite"></output>
+    <div class="row" dir="ltr" id="fine" hidden>
+     <button id="pin" title="انتخاب قله برای تنظیم"></button>
+     <button id="earlier" aria-label="یک نمونه زودتر">←</button>
+     <button id="later" aria-label="یک نمونه دیرتر">→</button>
+     <button id="clear">پاک کردن</button>
+    </div>
+   </div>
+  </div>
+  <div id="actions">
+   <div id="previous" hidden></div>
+   <fieldset id="answers" aria-label="انتخاب نظر"></fieldset>
+   <div class="row" id="noterow">
+    <button id="historyBtn" aria-label="بازگشت به مورد قبلی" title="بازگشت (Backspace)">بازگشت</button>
+    <button id="noteBtn" aria-expanded="false" aria-controls="notePanel">یادداشت</button>
+    <button id="flagBtn" aria-pressed="false" title="نشان‌گذاری روی همین مرورگر (D)"><svg class="flag"><use href="#pennant"/></svg><span id="flagText">نشان</span></button>
+   </div>
+   <div id="notePanel" hidden>
+    <textarea id="note" rows="2" maxlength="500" aria-label="یادداشت" placeholder="بدون اطلاعات هویتی بیمار"></textarea>
+    <div class="row between"><small id="noteCount"></small><button id="noteDone">بستن یادداشت</button></div>
+   </div>
+   <label id="quickLabel" hidden><input type="checkbox" id="quick"> با انتخاب برچسب، نظر اولیه ثبت شود</label>
+   <div id="saveStatus" role="status"></div>
+   <button id="submit" class="primary">ثبت و بعدی</button>
+  </div>
  </section>
+ <dialog id="jumpDialog" aria-labelledby="jumpTitle">
+  <div class="row between"><h2 id="jumpTitle">رفتن به مورد</h2><button id="jumpClose">بستن</button></div>
+  <form id="jumpForm" class="row">
+   <input id="position" type="text" inputmode="numeric" maxlength="5" aria-label="شمارهٔ مورد">
+   <span id="total"></span><button id="jump" class="primary">برو</button>
+   <button type="button" id="firstOpen">اولین ناتمام</button>
+  </form>
+  <div id="jumpMsg" role="status"></div>
+  <div id="filters" class="row"></div>
+  <button id="startFlags" class="secondary">مرور نشان‌دارها</button>
+  <small>نشان‌ها فقط در همین مرورگر و برای نقش انتخاب‌شده می‌مانند.</small>
+  <div id="grid" dir="ltr"></div>
+ </dialog>
+ <dialog id="help" aria-labelledby="helpTitle">
+  <div class="row between"><h2 id="helpTitle">راهنمای بازخوانی</h2><button id="closeHelp">بستن</button></div>
+  <p>خط آبی مرکز بررسی است. نوار کوچک بالای هر نمودار کل بازه را نشان می‌دهد. با کشیدن نوار حرکت کنید، با دو انگشت یا چرخ ماوس زوم کنید و برای بازگشت به مرکز دو بار روی یک نقطه بزنید.</p>
+  <p>برای اندازه‌گیری فاصله، دو قله را روی یک نوار انتخاب کنید. خط نارنجی را با دکمه‌های پیکان تنظیم کنید. هر گام یک نمونه (حدود ۷٫۸ میلی‌ثانیه) است. فقط اندازه‌گیری بخش فاصله‌های طولانی همراه نظر ارسال می‌شود.</p>
+  <p>نوارها فیلتر شده‌اند و نرخ نمونه‌برداری ۱۲۸ هرتز است. هر خانهٔ بزرگ افقی ۲۰۰ میلی‌ثانیه و ارتفاع خط کنار هر لید ۰٫۵ میلی‌ولت است. علامت ↕ یعنی بخشی از موج از قاب بیرون زده است. اگر نوار خوانا نیست، «نامشخص» را انتخاب کنید.</p>
+  <p>در بررسی فاصله‌ها، نبود یا حضور موج P را در محل ضربان مورد انتظار بررسی کنید. اگر قابل تشخیص نیست «نامشخص» را بزنید. برای دو حالت بدون QRS، هر دو قلهٔ مرزی را مشخص کنید. اگر بین آن‌ها QRS می‌بینید، گزینهٔ جداگانهٔ زیر چهار پاسخ را بزنید.</p>
+  <p>در بازخوانی ضربان، گزینهٔ طبیعی در AF با برچسب N و نشان <bdi>#af</bdi> ثبت می‌شود. در حالت ثبت سریع رزیدنت، انتخاب برچسب روی ضربان بی‌پاسخ، نظر اولیه را ثبت می‌کند. ثبت نظر نهایی پزشک همیشه تأیید می‌خواهد.</p>
+  <p>پرچم بنفش برای مرور شخصی در این مرورگر است. برای انتقال ابهام به پزشک، توضیح را همراه نظر اولیه ثبت کنید. اگر اتصال قطع شد، تا تأیید ثبت صفحه را نبندید.</p>
+  <div class="keys">
+   <kbd>← →</kbd> قبلی و بعدی <kbd>Backspace</kbd> بازگشت
+   <kbd>G</kbd> فهرست شماره‌ها <kbd>D</kbd> نشان‌گذاری
+   <kbd>C / Z</kbd> مرکز / نمای کامل <kbd>− +</kbd> دامنه
+   <kbd>/</kbd> یادداشت <kbd>Enter</kbd> ثبت نظر
+   <kbd>N S V F Q X</kbd> انتخاب برچسب ضربان
+   <kbd>A / I</kbd> هدایت نابجا / طبیعی در AF
+   <kbd>1 … 4</kbd> انتخاب به ترتیب نمایش گزینه‌ها
+  </div>
+ </dialog>
+ <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="pennant" viewBox="0 0 24 24"><path d="M5 21V3.5M5 4h13l-3 5 3 5H5Z"/></symbol></svg>
 </main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const groups={
- pauses:{title:'فاصله‌های طولانی',task:'دو قلهٔ دو طرف فاصله را لمس کنید.',options:{gap:'فاصلهٔ طولانی واقعی',miss:'QRS جاافتاده',noise:'آرتیفکت',uncertain:'نامشخص'}},
- beats:{title:'بازخوانی ضربان',task:'ضربان روی خط آبی را بررسی کنید.',options:{N:'N · طبیعی',S:'S · فوق بطنی',aberrant:'S با هدایت نابجا',V:'V · بطنی',F:'F · ترکیبی',X:'آرتیفکت',Q:'نامشخص'}},
+ pauses:{title:'فاصله‌های طولانی',task:'بین دو قله، موج P و QRS را بررسی کنید.',options:{
+   uncertain:'نامشخص',pAbsent:'نبود P و نبود QRS',pPresent:'وجود P و نبود QRS',noise:'آرتیفکت',miss:'QRS داخل فاصله دیده می‌شود'}},
+ beats:{title:'بازخوانی ضربان',task:'ضربان روی خط آبی را بررسی کنید.',options:{N:'طبیعی',S:'فوق‌بطنی',V:'بطنی',F:'ترکیبی',Q:'نامشخص',X:'بدون ضربان',aberrant:'هدایت نابجا',af:'طبیعی در AF'}},
  morphology:{title:'مقایسهٔ شکل موج',task:'شکل ضربان مرکزی دو نوار را مقایسه کنید.',options:{same:'هر دو V با شکل مشابه',different:'هر دو V با شکل متفاوت',other:'حداقل یکی V نیست',uncertain:'نامشخص'}}
 };
 const fa=n=>n.toLocaleString('fa-IR',{useGrouping:false});
@@ -125,14 +293,17 @@ function status(message='',type=''){
  $('status').className=type;$('status').textContent=message;$('retry').hidden=type!=='error';
 }
 function reset(){
- ++version;clips=null;dirty=false;rating='';taps=[];attempt=null;
- $('answers').replaceChildren();$('reading').textContent='';$('note').value='';$('previous').textContent='';$('saveStatus').textContent='';
- for(const c of [$('waveA'),$('waveB')]){c.width=1;c.onclick=null}
+ ++version;document.body.classList.remove('reviewing');$('title').hidden=true;
+ for(const clear of clearGestures)clear();
+ $('view').querySelectorAll('canvas').forEach(c=>c.width=1);
+ clips=null;dirty=false;rating='';taps=[];attempt=null;
+ $('bubble').hidden=true;$('answers').replaceChildren();$('reading').textContent='';$('note').value='';$('previous').textContent='';$('saveStatus').textContent='';
  $('view').hidden=$('home').hidden=$('back').hidden=true;
 }
 function leave(){return !saving&&(!dirty||confirm('تغییر ثبت‌نشده دارید. بدون ذخیره خارج می‌شوید؟'))}
 function check(result){if(result.error)throw result.error;return result.data}
-async function load(){
+async function load(keepRole=null){
+ stripCache.clear();trail.length=0;$('quick').checked=false;
  reset();const ticket=version;stage=null;uid=null;counts={};latest={};
  $('logout').hidden=$('login').hidden=true;
  status('در حال بررسی دسترسی…','busy');
@@ -158,7 +329,7 @@ async function load(){
    for(const r of rows)latest[key(r.kind,r.position)]=r;
    if(rows.length<400)break;
   }
-  status();$('home').hidden=false;list();
+  stage=keepRole;status();$('home').hidden=false;list();
  }catch(error){
   if(ticket===version)status(error?.code==='PGRST205'?'صف بازخوانی هنوز فعال نشده است.':'دریافت مجموعه ممکن نشد. اتصال و دسترسی حساب را بررسی کنید.','error');
  }
@@ -176,6 +347,11 @@ function next(k,start=0){
  }
  return 0;
 }
+function startGroup(k,mode){
+ trail.length=0;flagSeen.clear();flags=flagsFor(k);
+ flagPass=mode==='flag'&&flags.size>0;pendingOnly=mode==='pending';
+ openCase(k,flagPass?Math.min(...flags):next(k)||1);
+}
 function list(){
  for(const role of ['resident','physician'])$(role).setAttribute('aria-pressed',String(stage===role));
  const box=$('batches');box.replaceChildren();
@@ -187,134 +363,478 @@ function list(){
   info.textContent=fa(counts[k]-rows.length)+' بدون پاسخ  ·  '+fa(waiting)+' در انتظار پزشک  ·  '+fa(final)+' نهایی';
   const bar=document.createElement('progress');bar.max=counts[k];bar.value=stage==='resident'?rows.length:final;bar.setAttribute('aria-label',g.title);
   const links=document.createElement('div');links.className='row';
-  const action=(title,only)=>{
-   const b=document.createElement('button');b.textContent=title;b.className=only?'primary':'secondary';
-   b.onclick=()=>{pendingOnly=only;openCase(k,next(k)||1)};links.append(b);
+  const action=(title,mode)=>{
+   const b=document.createElement('button');b.textContent=title;b.className=mode==='pending'?'primary':'secondary';
+   b.onclick=()=>startGroup(k,mode);links.append(b);
   };
-  if(stage==='physician'&&waiting)action('بررسی نظر رزیدنت',true);
-  if(stage)action((stage==='physician'?final:rows.length)===counts[k]?'مرور پاسخ‌ها':'ادامهٔ بازخوانی',false);
+  if(stage==='physician'&&waiting)action('بررسی نظر رزیدنت','pending');
+  if(stage)action((stage==='physician'?final:rows.length)===counts[k]?'مرور پاسخ‌ها':'ادامهٔ بازخوانی','all');
+  if(stage&&flagsFor(k).size)action('نشان‌دارها · '+fa(flagsFor(k).size),'flag');
   section.append(name,info,bar,links);box.append(section);
  }
 }
 for(const role of ['resident','physician'])$(role).onclick=()=>{stage=role;list()};
-function guide(){
- const need=kind==='pauses'&&rating==='gap'&&taps.length!==2;
- $('guide').hidden=!need;
- $('guide').textContent=!need?'':taps.length?'حالا روی قلهٔ سمت راست فاصله بزنید.':'برای ثبت، روی دو قلهٔ سمت چپ و راست فاصله در نوار بزنید.';
- if(!$('submit').disabled)$('submit').textContent=need?(taps.length?'انتخاب قلهٔ دوم روی نوار':'انتخاب دو قله روی نوار'):(stage==='resident'?'ثبت نظر اولیه و بعدی':'تأیید نظر نهایی و بعدی');
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+const color=name=>getComputedStyle(document.documentElement).getPropertyValue('--'+name).trim();
+const trail=[], stripCache=new Map();
+let flags=new Set(),flagPass=false,flagSeen=new Set(),filter='all',arrived=0;
+const flagKey=k=>'ecglab:cases:flags:'+uid+':'+batch+':'+stage+':'+k;
+function flagsFor(k){
+ try{return new Set(JSON.parse(localStorage.getItem(flagKey(k))||'[]').filter(i=>Number.isInteger(i)&&i>=1&&i<=counts[k]))}
+ catch{return new Set()}
+}
+function toggleFlag(){
+ if(!clips||saving)return;
+ if(flags.has(pos))flags.delete(pos);else flags.add(pos);
+ try{localStorage.setItem(flagKey(kind),JSON.stringify([...flags]))}
+ catch{$('saveStatus').textContent='مرورگر اجازهٔ ذخیرهٔ نشان را نداد. نشان‌ها موقت هستند.'}
+ if(!flags.size)flagPass=false;
+ drawNav();
+}
+function passIndices(){
+ return Array.from({length:counts[kind]},(_,i)=>i+1).filter(i=>flagPass?flags.has(i):
+  !pendingOnly||latest[key(kind,i)]?.stage==='resident');
+}
+function neighbor(step){
+ const items=passIndices();
+ if(step<0)items.reverse();
+ return items.find(i=>step*(i-pos)>0);
+}
+function visit(i,mode='same',back=false){
+ if(!clips||!Number.isInteger(i)||i<1||i>counts[kind]||saving||(i!==pos&&!leave()))return;
+ if(back)trail.pop();
+ else if(i!==pos)trail.push({i:pos,mode:flagPass?'flag':pendingOnly?'pending':'all'});
+ if(mode!=='same'){
+  flagPass=mode==='flag'&&flags.size>0;pendingOnly=mode==='pending';
+  if(!back)flagSeen.clear();
+ }
+ if(i===pos){drawNav();return}
+ openCase(kind,i);
+}
+function goBack(){
+ const last=trail.at(-1);
+ if(last)visit(last.i,last.mode,true);else visit(neighbor(-1));
+}
+function drawNav(){
+ const n=counts[kind], completed=progress(kind).filter(r=>stage==='resident'||r.stage==='physician').length;
+ $('number').textContent=fa(pos)+' از '+fa(n);
+ $('percent').textContent=fa(Math.floor(completed*1000/n)/10)+'٪';
+ $('jumpBtn').title=fa(completed)+' مورد تکمیل شده';
+ $('position').value=pos;$('total').textContent='از '+fa(n);
+ $('flagCount').textContent=fa(flags.size);$('flagBtn').setAttribute('aria-pressed',String(flags.has(pos)));
+ $('flagText').textContent=flags.has(pos)?'نشان‌دار':'نشان';
+ $('prev').disabled=!neighbor(-1);$('skip').disabled=!neighbor(1);
+ $('historyBtn').disabled=!trail.length&&$('prev').disabled;
+ $('pass').hidden=!pendingOnly&&!flagPass;
+ $('passText').textContent=(flagPass?'مرور نشان‌دارها':'بررسی نظر رزیدنت')+' · '+fa(passIndices().length);
+ $('seek').max=n;$('seek').value=pos;
+ drawRail(pos);
+}
+function drawRail(mark){
+ const c=$('rail'),g=c.getContext('2d'),n=counts[kind],w=c.clientWidth,h=c.clientHeight;
+ const d=Math.min(devicePixelRatio,3);c.width=w*d;c.height=h*d;g.scale(d,d);
+ const colors={resident:color('orange'),physician:color('green'),flag:color('violet'),empty:color('line')};
+ for(let i=1;i<=n;i++){
+  const stage=latest[key(kind,i)]?.stage;
+  g.fillStyle=flags.has(i)?colors.flag:colors[stage||'empty'];
+  g.fillRect((i-1)*w/n,h/2-3,Math.max(1,w/n-.4),6);
+ }
+ const x=clamp((mark-.5)*w/n,7,w-7);
+ g.beginPath();g.arc(x,h/2,6,0,Math.PI*2);g.fillStyle=color('blue');g.fill();
+ g.lineWidth=2;g.strokeStyle=color('paper');g.stroke();
+}
+$('seek').oninput=e=>{
+ const i=+e.target.value;drawRail(i);
+ $('bubble').textContent=fa(i);$('bubble').hidden=false;
+ $('bubble').style.left=clamp(100*(i-.5)/counts[kind],8,92)+'%';
+};
+$('seek').onchange=e=>{
+ $('bubble').hidden=true;visit(+e.target.value,'all');$('seek').value=pos;if(clips)drawRail(pos);
+};
+$('seek').onpointercancel=()=>{$('bubble').hidden=true;drawNav()};
+function renderGrid(){
+ const names={all:'همه',open:'بدون پاسخ',resident:'نظر اولیه',physician:'نظر نهایی',flag:'نشان‌دار'};
+ const grid=$('grid');grid.replaceChildren();$('filters').replaceChildren();
+ const totals={all:counts[kind],open:0,resident:0,physician:0,flag:flags.size};
+ for(let i=1;i<=counts[kind];i++){
+  const r=latest[key(kind,i)], state=r?.stage||'open';totals[state]++;
+  if(!(filter==='all'||filter===state||(filter==='flag'&&flags.has(i))))continue;
+  const b=document.createElement('button');b.textContent=fa(i);b.className=state;
+  b.dataset.flag=flags.has(i);b.setAttribute('aria-current',String(i===pos));
+  b.title=names[state]+(flags.has(i)?' · نشان‌دار':'');
+  b.setAttribute('aria-label',fa(i)+' '+b.title);
+  b.onclick=()=>jumpTo(i,filter==='flag'?'flag':filter==='resident'&&stage==='physician'?'pending':'all');grid.append(b);
+ }
+ for(const [id,label] of Object.entries(names)){
+  const b=document.createElement('button');b.textContent=label+' '+fa(totals[id]);
+  b.setAttribute('aria-pressed',String(filter===id));b.onclick=()=>{filter=id;renderGrid()};$('filters').append(b);
+ }
+ $('startFlags').hidden=!flags.size;
+ if(!grid.children.length)grid.textContent='موردی پیدا نشد.';
+ grid.scrollTop=0;
+}
+function showGrid(f='all'){
+ if(!clips||saving)return;
+ filter=f;$('jumpMsg').textContent='';renderGrid();$('jumpDialog').showModal();$('position').select();
+ $('grid').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+}
+function jumpTo(i,mode='all'){
+ if(!Number.isInteger(i)||i<1||i>counts[kind]){
+  $('jumpMsg').textContent='شماره‌ای بین ۱ تا '+fa(counts[kind])+' وارد کنید.';return;
+ }
+ $('jumpDialog').close();visit(i,mode);
+}
+$('jumpForm').onsubmit=e=>{
+ e.preventDefault();
+ const i=$('position').value.trim().replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)&15);
+ jumpTo(/^\d+$/.test(i)?Number(i):0);
+};
+$('jumpClose').onclick=()=>$('jumpDialog').close();
+$('jumpBtn').onclick=()=>showGrid();
+$('firstOpen').onclick=()=>{
+ const i=Array.from({length:counts[kind]},(_,i)=>i+1).find(n=>!done(kind,n));
+ if(i)jumpTo(i);else $('jumpMsg').textContent='همهٔ موارد این بخش تکمیل شده‌اند.';
+};
+$('flagsChip').onclick=()=>showGrid('flag');
+$('startFlags').onclick=()=>jumpTo(Math.min(...flags),'flag');
+$('flagBtn').onclick=toggleFlag;
+$('allCases').onclick=()=>{pendingOnly=false;flagPass=false;drawNav()};
+$('prev').onclick=()=>visit(neighbor(-1));
+$('skip').onclick=()=>visit(neighbor(1));
+$('historyBtn').onclick=goBack;
+$('info').onclick=()=>$('help').showModal();
+$('closeHelp').onclick=()=>$('help').close();
+function sync(text,cls=''){$('sync').textContent=text;$('sync').className=cls}
+function noteLabel(){
+ const size=$('note').value.length;
+ $('noteCount').textContent=fa(size)+' از '+fa($('note').maxLength);
+ $('noteBtn').textContent=size?'یادداشت · '+fa(size)+' نویسه':'＋ یادداشت';
+}
+function noteOpen(open){
+ $('notePanel').hidden=!open;$('noteBtn').setAttribute('aria-expanded',String(open));noteLabel();
+ if(open)$('note').focus();else $('noteBtn').focus();
+}
+$('noteBtn').onclick=()=>noteOpen($('notePanel').hidden);
+$('noteDone').onclick=()=>noteOpen(false);
+$('note').oninput=()=>{noteLabel();change();guide()};
+function readClip(k,i){
+ const id=key(k,i);
+ if(!stripCache.has(id)){
+  const pending=Promise.resolve(sb.from('case_strips').select('clips').eq('batch',batch)
+    .eq('kind',k).eq('position',i).single()).then(check);
+  stripCache.set(id,pending);
+  pending.catch(()=>{if(stripCache.get(id)===pending)stripCache.delete(id)});
+  if(stripCache.size>6)stripCache.delete(stripCache.keys().next().value);
+ }
+ return stripCache.get(id);
+}
+function preload(){
+ if(navigator.connection?.saveData)return;
+ for(const i of passIndices().filter(i=>i>pos).slice(0,2))readClip(kind,i);
+}
+function canQuick(){
+ return kind==='beats'&&stage==='resident'&&!latest[key(kind,pos)];
+}
+function selectAnswer(value){
+ if(saving||!clips||$('answers').disabled)return;
+ rating=value;updateRatings();change();
+ $('note').maxLength=noteLimit(value);noteLabel();guide();
+ if(kind==='pauses')$('task').textContent=needsPeaks()?(taps.length?'قلهٔ سمت دیگر فاصله را انتخاب کنید.':'دو قلهٔ دو طرف فاصله را انتخاب کنید.'):groups.pauses.task;
+ if($('quick').checked&&canQuick()&&performance.now()-arrived>=300)$('submit').click();
 }
 function updateRatings(){
- guide();
  for(const b of $('answers').children)b.setAttribute('aria-pressed',String(b.value===rating));
 }
-function change(){guide();dirty=true;attempt=null;$('saveStatus').textContent='هنوز ثبت نشده است.'}
+function change(){
+ dirty=true;attempt=null;sync('پیش‌نویس','draft');$('saveStatus').textContent='';
+}
+// Both traces share a time axis relative to their own centre, in samples at 128 Hz.
+const FS=128, FULL=30*FS;
+let span=10*FS,offset=0,pin=0,side='a',frame=0;
+function defaultSpan(){return (kind==='morphology'?2:kind==='beats'?6:10)*FS}
+function moveView(samples,center=offset){
+ span=clamp(Math.round(samples),2*FS,FULL);
+ const bound=(FULL-span)/2;offset=clamp(Math.round(center),-bound,bound);
+ const length=span/FS;
+ const menu=$('span'),match=[...menu.options].find(o=>+o.value===length);
+ menu.value=match?match.value:'custom';
+ if(!match)menu.selectedOptions[0].textContent=fa(+length.toFixed(1))+' ث';
+ $('wide').setAttribute('aria-pressed',String(span===FULL));
+ if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()});
+}
+function recenter(){moveView(defaultSpan(),0)}
+$('centre').onclick=recenter;
+$('wide').onclick=()=>span===FULL?recenter():moveView(FULL,0);
+$('span').onchange=()=>moveView(FS*Number($('span').value));
+$('gain').onchange=paint;
+function adjust(by){
+ const gain=$('gain');gain.selectedIndex=clamp(gain.selectedIndex+by,0,gain.options.length-1);paint();
+}
+$('gainUp').onclick=()=>adjust(1);
+$('gainDown').onclick=()=>adjust(-1);
+function needsPeaks(){return kind==='pauses'&&['pAbsent','pPresent'].includes(rating)&&taps.length!==2}
+function guide(){
+ const need=needsPeaks(),locked=$('answers').disabled&&!saving;
+ $('saveStatus').classList.toggle('guide',need&&!saving&&!locked);
+ if(need&&!saving&&!locked){
+  $('saveStatus').textContent=taps.length?'قلهٔ سمت دیگر فاصله را روی نوار انتخاب کنید.':'برای ثبت این گزینه، دو قلهٔ دو طرف فاصله را روی نوار انتخاب کنید.';
+ }else if(!saving&&$('saveStatus').dataset.guide==='true')$('saveStatus').textContent='';
+ $('saveStatus').dataset.guide=String(need&&!saving&&!locked);
+ if(!saving)$('submit').textContent=locked?'نظر نهایی ثبت شده':need?(taps.length?'انتخاب قلهٔ دوم روی نوار':'انتخاب دو قله روی نوار'):
+   stage==='resident'?'ثبت نظر اولیه و بعدی':'تأیید نظر نهایی و بعدی';
+ return need;
+}
+function measure(){
+ $('calipers').hidden=!taps.length;
+ $('fine').hidden=!taps.length;
+ $('pin').textContent='قلهٔ '+fa(pin+1);
+ $('pin').disabled=taps.length<2;
+ const value=taps.length===2?fa(Math.round(Math.abs(taps[1]-taps[0])*1000/FS))+' ms':'۱ / ۲';
+ $('reading').textContent=(kind==='morphology'?side.toUpperCase()+' · ':'')+value;
+ $('earlier').disabled=$('later').disabled=$('clear').disabled=saving||(kind==='pauses'&&$('answers').disabled);
+}
+function changePoints(){
+ if(kind==='pauses'){
+  change();$('task').textContent=taps.length===2?'فاصله را بررسی کنید و نظر را ثبت کنید.':taps.length?'قلهٔ سمت دیگر فاصله را انتخاب کنید.':groups.pauses.task;
+ }
+ measure();paint();guide();
+}
+$('clear').onclick=()=>{taps=[];pin=0;changePoints()};
+$('pin').onclick=()=>{pin=1-pin;measure();paint()};
+function shiftPoint(by){
+ const sample=taps[pin]+by;
+ if(sample<0||sample>=clips[side].uv[0].length||sample===taps[1-pin])return;
+ taps[pin]=sample;changePoints();
+}
+$('earlier').onclick=()=>shiftPoint(-1);
+$('later').onclick=()=>shiftPoint(1);
+function pick(which,at){
+ if(saving||(kind==='pauses'&&$('answers').disabled))return;
+ const d=clips[which],point=Math.round(at+d.center);
+ if(point<0||point>=d.uv[0].length)return;
+ if(side!==which){side=which;taps=[]}
+ if(taps.length===2){
+  pin=Number(Math.abs(taps[1]-point)<Math.abs(taps[0]-point));measure();paint();return;
+ }
+ if(taps.includes(point))return;
+ pin=taps.length;taps.push(point);changePoints();
+}
+function canvasSize(c){
+ const g=c.getContext('2d'), w=c.clientWidth,h=c.clientHeight, ratio=Math.min(devicePixelRatio,3);
+ c.width=w*ratio;c.height=h*ratio;g.scale(ratio,ratio);return {g,w,h};
+}
+function overview(d,id){
+ const {g,w,h}=canvasSize($(id)),signal=d.uv[0],x=t=>w*(t/FULL+.5);
+ const scale=d.overviewScale??=(()=>{
+  const vals=Float64Array.from(signal).sort(),lo=vals[Math.floor(vals.length*.01)],hi=vals[Math.floor(vals.length*.99)];
+  return v=>clamp((v-lo)/(hi-lo||1),0,1);
+ })();
+ g.fillStyle=color('target');g.fillRect(x(offset-span/2),0,w*span/FULL,h);
+ g.strokeStyle=color('muted');g.lineWidth=.8;g.beginPath();
+ for(let i=0;i<signal.length;i++)g.lineTo(x(i-d.center),h-3-scale(signal[i])*(h-6));
+ g.stroke();g.fillStyle=color('blue');g.fillRect(w/2-1,0,2,h);
+ for(const edge of [offset-span/2,offset+span/2])g.fillRect(x(edge),0,1,h);
+}
+function paint(){
+ if(!clips||$('view').hidden)return;
+ trace(clips.a,$('waveA'),'a');overview(clips.a,'overviewA');
+ if(clips.b){trace(clips.b,$('waveB'),'b');overview(clips.b,'overviewB')}
+}
+function trace(d,c,which){
+ const {g,w,h}=canvasSize(c);if(w<=56)return;
+ const n=d.uv[0].length,lo=d.center+offset-span/2,from=clamp(Math.ceil(lo),0,n),to=clamp(Math.ceil(lo+span),0,n);
+ const top=14,lane=(h-top-22)/3,x=i=>40+(w-49)*(i-lo)/span,start=x(lo),end=x(lo+span);
+ const scale=lane*.37*Number($('gain').value)/1000;
+ const minor=color('grid'),major=color('major'),text=color('text'),muted=color('muted');
+ g.direction='ltr';g.fillStyle=color('paper');g.fillRect(0,0,w,h);
+ // Keep the 40 ms grid anchored at the target while panning.
+ const step=span/(w-49)>FS*.04?5:1;
+ for(let i=Math.ceil((lo-d.center)/(FS*.04*step))*step;i<(lo+span-d.center)/(FS*.04);i+=step){
+  g.fillStyle=i%5?minor:major;g.fillRect(x(d.center+i*FS*.04),top,1,h-top-22);
+ }
+ g.fillStyle=color('target');g.fillRect(x(d.center-3),top,x(d.center+3)-x(d.center-3),h-top-22);
+ for(let j=0;j<3;j++){
+  const yy=top+lane*(j+.5);
+  g.font='bold 11px sans-serif';g.textAlign='left';g.fillStyle=muted;g.fillText(d.leads[j],3,yy-5,33);
+  const vals=d.uv[j].slice(from,to),mid=Float64Array.from(vals).sort()[Math.floor(vals.length/2)]||0;
+  g.save();g.beginPath();g.rect(start,yy-lane/2,end-start,lane);g.clip();
+  const grid=scale*100<2?5:1;
+  for(let i=0;i<=lane/scale/200;i+=grid){
+   g.fillStyle=i%5?minor:major;g.fillRect(start,yy+i*100*scale,end-start,1);
+   if(i)g.fillRect(start,yy-i*100*scale,end-start,1);
+  }
+  g.strokeStyle=text;g.lineWidth=1.15;g.beginPath();
+  vals.forEach((v,i)=>g.lineTo(x(i+from),yy-(v-mid)*scale));g.stroke();g.restore();
+  g.fillStyle=muted;g.fillRect(start-4,yy-250*scale,2,500*scale);
+  if(vals.some(v=>Math.abs(v-mid)*scale>lane*.5)){g.fillStyle=color('orange');g.fillText('↕',6,yy+12)}
+ }
+ g.fillStyle=color('line');g.fillRect(start,top,clamp(x(0),start,end)-start,h-top-22);
+ g.fillRect(clamp(x(n),start,end),top,end-clamp(x(n),start,end),h-top-22);
+ g.font='11px monospace';g.textAlign='center';g.fillStyle=muted;
+ const inc=Math.max(1,Math.ceil(span*36/(FS*(w-49))));
+ for(let i=-Math.floor(15/inc)*inc;i<=15;i+=inc){
+  const xx=x(d.center+i*FS);if(xx>=start&&xx<=end-6)g.fillText(i+'s',xx,h-5);
+ }
+ const tx=x(d.center);
+ if(tx>=start&&tx<=end){
+  g.strokeStyle=g.fillStyle=color('blue');g.beginPath();g.setLineDash([5,4]);g.moveTo(tx,top);g.lineTo(tx,h-22);g.stroke();g.setLineDash([]);
+  g.beginPath();g.moveTo(tx-5,4);g.lineTo(tx+5,4);g.lineTo(tx,11);g.fill();
+ }
+ if(side===which)taps.forEach((sample,i)=>{
+  const at=x(sample);if(at<start||at>end)return;
+  g.fillStyle=color('orange');g.fillRect(at,top,i===pin?2:1,h-top-22);g.fillText(i+1,at,11);
+ });
+}
+const clearGestures=[];
+function gestures(which){
+ const suffix=which.toUpperCase(),c=$('wave'+suffix),o=$('overview'+suffix);
+ const pointers=new Map();
+ let initial,lastTap=null;
+ clearGestures.push(()=>{pointers.clear();initial=lastTap=null});
+ const fraction=e=>(e.clientX-c.getBoundingClientRect().left-40)/(c.clientWidth-49)-.5;
+ const distance=([a,b])=>Math.max(20,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
+ const midpoint=pts=>(fraction(pts[0])+fraction(pts[1]))/2;
+ function snapshot(moved){
+  const pts=[...pointers.values()];
+  initial={x:pts[0].clientX,y:pts[0].clientY,offset,span,moved,version};
+  if(pts.length>1){initial.dist=distance(pts);initial.focus=offset+midpoint(pts)*span}
+ }
+ c.onpointerdown=e=>{
+  if(!clips||e.button!==0)return;
+  c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);snapshot(pointers.size>1);
+ };
+ c.onpointermove=e=>{
+  if(!pointers.has(e.pointerId)||initial.version!==version)return;
+  pointers.set(e.pointerId,e);const pts=[...pointers.values()];
+  const dx=e.clientX-initial.x;
+  if(pts.length>1){
+   const zoom=clamp(initial.span*initial.dist/distance(pts),2*FS,FULL);
+   moveView(zoom,initial.focus-midpoint(pts)*zoom);
+  }else if(initial.moved||Math.hypot(dx,e.clientY-initial.y)>5){
+   initial.moved=true;moveView(span,initial.offset-dx*initial.span/(c.clientWidth-49));
+  }
+ };
+ c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{
+  if(!pointers.delete(e.pointerId))return;
+  if(pointers.size){snapshot(true);return}
+  if(e.type!=='pointerup'||initial.version!==version||initial.moved||Math.abs(fraction(e))>.5)return;
+  const now=performance.now();
+  if(lastTap?.version===version&&now-lastTap.time<320&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<10){
+   if(lastTap.added&&!saving){taps=lastTap.taps;pin=lastTap.pin;side=lastTap.side;dirty=lastTap.dirty;attempt=lastTap.attempt;measure();guide();saveBadge()}
+   lastTap=null;recenter();return;
+  }
+  lastTap={version,time:now,x:e.clientX,y:e.clientY,taps:taps.slice(),pin,side,dirty,attempt};
+  pick(which,offset+fraction(e)*span);
+  lastTap.added=taps.length!==lastTap.taps.length||side!==lastTap.side;
+ };
+ c.onwheel=e=>{
+  if(!clips||e.ctrlKey&&Math.abs(e.deltaY)>300)return;
+  e.preventDefault();
+  const zoom=clamp(span*Math.exp(e.deltaY*.0015),2*FS,FULL);
+  if(Math.abs(e.deltaX)>Math.abs(e.deltaY))moveView(span,offset+e.deltaX*span/(c.clientWidth-49));
+  else moveView(zoom,offset+fraction(e)*(span-zoom));
+ };
+ const seek=e=>moveView(span,(clamp((e.clientX-o.getBoundingClientRect().left)/o.clientWidth,0,1)-.5)*FULL);
+ o.onpointerdown=e=>{o.setPointerCapture(e.pointerId);seek(e)};
+ o.onpointermove=e=>{if(o.hasPointerCapture(e.pointerId))seek(e)};
+}
+gestures('a');gestures('b');
+// Existing rows have no P assessment. New subtypes round-trip via reserved note
+// prefixes under the existing measured gap and normal beat codes.
+const subtypes={
+ pPresent:{kind:'pauses',code:'gap',tag:'#p_present_no_qrs'},
+ pAbsent:{kind:'pauses',code:'gap',tag:'#p_absent_no_qrs'},
+ af:{kind:'beats',code:'N',tag:'#af'}
+};
+function noteLimit(value){return 500-(subtypes[value]?subtypes[value].tag.length+1:0)}
+function decode(r,k){
+ if(!r)return {choice:'',note:''};
+ for(const [choice,tag] of Object.entries(subtypes)){
+  if(k===tag.kind&&r.rating===tag.code&&(r.note===tag.tag||r.note.startsWith(tag.tag+' ')))
+   return {choice,note:r.note.slice(tag.tag.length).trim()};
+ }
+ return {choice:r.rating,note:r.note};
+}
+function saveBadge(){
+ if(dirty)sync('پیش‌نویس','draft');
+ else if(!navigator.onLine)sync('آفلاین','draft');
+ else if(latest[key(kind,pos)])sync('ثبت شده');
+ else sync('بی‌پاسخ');
+}
 async function openCase(k,i,notice=''){
- if(!Number.isInteger(i)||i<1||i>counts[k]||!leave()){$("position").value=pos;return}
- if(k!==kind){$('gain').value='1';$('span').value=k==='morphology'?'2':k==='beats'?'6':'10'}
+ if(!Number.isInteger(i)||i<1||i>counts[k]||saving)return;
+ if(k!==kind)$('gain').value='1';
  reset();const ticket=version;
  kind=k;pos=i;$('back').hidden=false;
  status('در حال دریافت نوار…','busy');
  try{
-  const query=t=>sb.from(t).select(t==='case_strips'?'clips':'id,stage,rating,note,peaks').eq('batch',batch).eq('kind',k).eq('position',i);
-  const [a,b]=await Promise.all([query('case_strips').single(),query('case_opinions').order('seq',{ascending:false}).limit(1)]);
+  const [a,b]=await Promise.all([readClip(k,i),sb.from('case_opinions').select('id,stage,rating,note,peaks')
+   .eq('batch',batch).eq('kind',k).eq('position',i).order('seq',{ascending:false}).limit(1)]);
   if(ticket!==version)return;
-  clips=check(a).clips;const prior=check(b)[0];latest[key(k,i)]=prior;
+  clips=a.clips;const prior=check(b)[0];latest[key(k,i)]=prior;
   const locked=prior?.stage==='physician'&&stage==='resident';
-  const g=groups[k],pair=k==='morphology',gap=k==='pauses';
+  const g=groups[k],pair=k==='morphology';
   $('title').textContent=g.title+' · '+stageName(stage);$('task').textContent=g.task;
-  $('position').max=counts[k];$('position').value=i;$('total').textContent='از '+fa(counts[k]);
-  $('progress').max=counts[k];$('progress').value=progress(k).filter(r=>stage==='resident'||r.stage==='physician').length;
   $('second').hidden=$('caption').hidden=!pair;$('plots').classList.toggle('pair',pair);
-  $('clear').hidden=$('reading').hidden=!gap;
+  const decoded=decode(prior,k);
   $('previous').hidden=!prior;
-  if(prior)$('previous').textContent=(prior.stage==='physician'?'نظر نهایی پزشک':'نظر اولیهٔ رزیدنت')+' · '+g.options[prior.rating]+(prior.note?' — '+prior.note:'');
-  rating=prior?.rating||'';taps=prior?.peaks.slice()||[];
-  $('note').value=prior?.stage===stage?prior.note:'';
-  $('answers').replaceChildren();
+  if(prior)$('previous').textContent=(prior.stage==='physician'?'نظر نهایی پزشک':'نظر اولیهٔ رزیدنت')+' · '+
+    (decoded.choice==='gap'?'فاصلهٔ طولانی، وضعیت موج P قبلاً ثبت نشده':g.options[decoded.choice])+
+    (decoded.note?' — '+decoded.note:'');
+  rating=decoded.choice==='gap'?'':decoded.choice;taps=prior?.peaks.slice()||[];pin=0;side='a';
+  $('note').maxLength=noteLimit(rating);
+  $('note').value=prior?.stage===stage?decoded.note:'';
+  $('notePanel').hidden=true;$('noteBtn').setAttribute('aria-expanded','false');noteLabel();
+  $('answers').replaceChildren();$('answers').className=k;
   for(const [value,title] of Object.entries(g.options)){
-   const button=document.createElement('button');button.textContent=title;button.value=value;
-   button.onclick=()=>{rating=value;updateRatings();change()};$('answers').append(button);
+   const button=document.createElement('button');button.value=value;
+   if(k==='beats'){
+    const letter=document.createElement('b');letter.textContent=({aberrant:'S',af:'N'})[value]||value;
+    const label=document.createElement('span');label.dir='rtl';label.textContent=title;
+    button.append(letter,label);
+   }else{button.dir='rtl';button.textContent=title}
+   button.onclick=()=>selectAnswer(value);$('answers').append(button);
   }
-  $('note').disabled=$('answers').disabled=$('clear').disabled=locked;
-  $('submit').disabled=locked;$('submit').textContent=locked?'نهایی شده':stage==='resident'?'ثبت نظر اولیه و بعدی':'تأیید نظر نهایی و بعدی';
-  $('prev').disabled=i===1;$('skip').disabled=i===counts[k];
-  $('view').hidden=false;status(notice);updateRatings();paint();window.scrollTo(0,0);
+  $('note').disabled=$('answers').disabled=$('clear').disabled=$('submit').disabled=locked;
+  $('quickLabel').hidden=!canQuick();
+  $('view').hidden=false;$('title').hidden=false;document.body.classList.add('reviewing');
+  status();if(notice)sync(notice);else saveBadge();
+  updateRatings();drawNav();measure();guide();recenter();paint();window.scrollTo(0,0);
+  arrived=performance.now();preload();
  }catch{if(ticket===version){clips=null;status('نوار دریافت نشد. دوباره تلاش کنید.','error')}}
 }
-$('note').oninput=change;
-$('prev').onclick=()=>openCase(kind,pos-1);
-$('skip').onclick=()=>openCase(kind,pos+1);
-$('jump').onclick=()=>openCase(kind,Number($('position').value));
-$('back').onclick=()=>{if(leave())load()};
+$('back').onclick=()=>{if(leave())load(stage)};
 $('retry').onclick=()=>{if(leave())location.reload()};
-$('gain').onchange=$('span').onchange=paint;
-$('clear').onclick=()=>{taps=[];paint();change()};
-function paint(){
- if(!clips)return;
- guide();
- trace(clips.a,$('waveA'));if(clips.b)trace(clips.b,$('waveB'));
- $('reading').textContent=taps.length===2?fa(Math.round(Math.abs(taps[1]-taps[0])*1000/128))+' ms':taps.length?'۱ / ۲':'';
+function finish(){
+ const remaining=flags.size,oldKind=kind;
+ reset();$('home').hidden=false;status('نظر ثبت شد. مرور این بخش تمام شد.');list();
+ if(remaining){
+  status('ثبت شد. '+fa(remaining)+' مورد نشان‌دار در بخش '+groups[oldKind].title+' دارید.');
+ }
 }
-function trace(d,c){
- const g=c.getContext('2d'), w=c.clientWidth,h=c.clientHeight, ratio=Math.min(devicePixelRatio,3);
- c.width=w*ratio;c.height=h*ratio;g.scale(ratio,ratio);
- const n=d.uv[0].length, span=128*Number($('span').value),lo=d.center-span/2;
- const from=Math.max(0,lo),to=Math.min(n,lo+span);
- const top=15, lane=(h-top-24)/d.uv.length, x=i=>36+(w-49)*(i-lo)/span, start=x(lo), end=x(lo+span);
- const scale=lane*0.37*Number($('gain').value)/1000;
- g.direction='ltr';g.fillStyle='white';g.fillRect(0,0,w,h);
- for(let i=0;i<=(span/128)/.04;i++){
-    const xx=x(lo+i*128*.04);g.fillStyle=i%5?'#fbf2ef':'#efd9d5';g.fillRect(xx,top,1,h-top-23);
- }
- g.fillStyle='#e7f4fc88';g.fillRect(x(d.center-3),top,x(d.center+3)-x(d.center-3),h-top-23);
- for(let j=0;j<d.uv.length;j++){
-    const yy=top+lane*(j+.5);
-    g.font='bold 11px sans-serif';g.textAlign='left';g.fillStyle='#324755';g.fillText(d.leads[j],0,yy-10,35);
-    const vals=d.uv[j].slice(from,to), mid=[...vals].sort((a,b)=>a-b)[Math.floor(vals.length/2)];
-    g.save();g.beginPath();g.rect(start,yy-lane/2,end-start,lane);g.clip();
-    for(let i=-Math.ceil(lane/scale/200);i<=Math.ceil(lane/scale/200);i++){
-       g.fillStyle=i%5?'#fcf2ee':'#f0d7d2';g.fillRect(start,yy+i*100*scale,end-start,1);
-    }
-    g.strokeStyle='#112c3c';g.lineWidth=1.15;g.beginPath();
-    vals.forEach((v,i)=>g.lineTo(x(i+from),yy-(v-mid)*scale));g.stroke();g.restore();
-    g.fillStyle='#456b7c';g.fillRect(start-5,yy-500*scale,2,500*scale);
-    if(vals.some(v=>Math.abs(v-mid)*scale>lane*.5)){g.fillStyle='#b84520';g.fillText('↕',4,yy+15)}
- }
- g.fillStyle='#e7edef';g.fillRect(start,top,x(from)-start,h-top-23);g.fillRect(x(to),top,end-x(to),h-top-23);
- g.font='12px monospace';g.textAlign='center';g.fillStyle='#3f5b69';
- for(let i=-30;i<=30;i+=Math.max(1,Math.ceil(span*36/(128*(w-49))))){
-    const xx=x(d.center+i*128);if(xx>=start&&xx<=end)g.fillText(i+'s',xx,h-5)
- }
- g.strokeStyle='#2875af';g.beginPath();g.setLineDash([5,4]);g.moveTo(x(d.center),top);g.lineTo(x(d.center),h-24);g.stroke();g.setLineDash([]);
- for(const s of taps)if(s>=lo&&s<lo+span){g.fillStyle='#b6410b';g.fillRect(x(s),top,2,h-top-23)}
- c.onclick=ev=>{
-  if(kind!=='pauses'||saving||$('clear').disabled)return;
-  const px=ev.clientX-c.getBoundingClientRect().left;
-  if(px<x(from)||px>=x(to))return;
-  if(taps.length===2){$('saveStatus').textContent='برای انتخاب دوباره، «پاک کردن اندازه» را بزنید.';return}
-  const point=Math.min(to-1,Math.round((px-start)*span/(end-start)+lo));
-  if(!taps.includes(point))taps.push(point);
-  paint();change();
- };
-}
-$('submit').onclick=async()=>{
+async function submit(retry=false){
  if(saving||!clips||$('submit').disabled)return;
- if(!rating){$('saveStatus').textContent='ابتدا یک گزینه انتخاب کنید.';return}
- if(kind==='pauses'&&rating==='gap'&&taps.length!==2){
-  guide();$('waveA').scrollIntoView({block:'center'});return;
- }
- if(kind==='pauses'&&taps.length===1){
-  $('saveStatus').textContent='دو قلهٔ مجزا را انتخاب کنید. اگر قابل تشخیص نیستند، اندازه را پاک کنید و نظر را تغییر دهید.';return;
- }
  const prior=latest[key(kind,pos)];
- if(stage==='physician'&&!confirm('نظر نهایی پزشک برای این مورد ثبت شود؟'))return;
+ if(!rating){$('saveStatus').textContent='ابتدا یک گزینه انتخاب کنید.';return}
+ if(guide()){
+  $('waveA').scrollIntoView({block:'center'});
+  $('task').textContent=taps.length?'قلهٔ سمت دیگر فاصله را انتخاب کنید.':'روی دو قلهٔ دو طرف فاصله بزنید تا زمان نمایش داده شود.';
+  return;
+ }
+ const tag=subtypes[rating],text=$('note').value.trim();
+ if(/^#(?:p_present_no_qrs|p_absent_no_qrs|af)(?:\s|$)/.test(text)){
+  $('saveStatus').textContent='به جای کد ابتدای یادداشت، گزینهٔ مربوط را انتخاب کنید.';return;
+ }
+ const note=tag?(tag.tag+' '+text).trim():text;
+ if(note.length>500){$('saveStatus').textContent='یادداشت را کوتاه‌تر کنید.';return}
+ if(stage==='physician'&&!retry&&!confirm('نظر نهایی پزشک ثبت شود؟\n'+groups[kind].options[rating]))return;
  const ticket=version;
- saving=true;
+ saving=true;dirty=true;
  $('submit').disabled=$('note').disabled=$('answers').disabled=$('clear').disabled=true;
- $('saveStatus').textContent='در حال ثبت…';
+ $('saveStatus').textContent='در حال ثبت…';sync('در حال ثبت','busy');measure();
  try{
-  attempt??={id:crypto.randomUUID(),batch,kind,position:pos,stage,prior:prior?.id||null,rating,
-    note:$('note').value.trim(),peaks:taps.slice().sort((a,b)=>a-b)};
+  attempt??={id:crypto.randomUUID(),batch,kind,position:pos,stage,prior:prior?.id||null,rating:tag?.code||rating,
+    note,peaks:kind==='pauses'&&taps.length===2?taps.slice().sort((a,b)=>a-b):[]};
   const entry=attempt;
   const result=await sb.from('case_opinions').insert(entry).select('id').single();
   if(ticket!==version)return;
@@ -322,23 +842,62 @@ $('submit').onclick=async()=>{
    const stored=check(await sb.from('case_opinions').select('id').eq('id',entry.id));
    if(ticket!==version)return;
    if(!stored.length){
-    $('saveStatus').textContent='پاسخ جدیدی روی دستگاه دیگر ثبت شده است. از فهرست، نظر تازه را بررسی کنید.';return;
+    attempt=null;sync('تداخل ثبت','draft');
+    $('saveStatus').textContent='روی دستگاه دیگری نظر تازه‌ای ثبت شده است. مورد را از فهرست دوباره باز کنید.';return;
    }
   }else if(check(result)?.id!==entry.id)throw Error();
-  latest[key(kind,pos)]=entry;dirty=false;saving=false;
-  const n=next(kind,pos);
-  if(n)await openCase(kind,n,'نظر قبلی ثبت شد.');
-  else{reset();$('home').hidden=false;status('ثبت شد. همهٔ موارد این بخش در مرحلهٔ انتخابی بررسی شدند.');list()}
+  latest[key(kind,pos)]=entry;dirty=false;saving=false;attempt=null;
+  flagSeen.add(pos);
+  const n=flagPass?[...flags].sort((a,b)=>a-b).find(i=>!flagSeen.has(i)):next(kind,pos);
+  if(n){
+   trail.push({i:pos,mode:flagPass?'flag':pendingOnly?'pending':'all'});
+   await openCase(kind,n,'قبلی ثبت شد');
+  }else finish();
  }catch{
-  if(ticket===version)$('saveStatus').textContent='ثبت تأیید نشد. صفحه را نبندید. اتصال را بررسی و دوباره ثبت کنید.';
+  if(ticket===version){
+   sync('ثبت نشد','draft');
+   $('saveStatus').textContent='ثبت تأیید نشد. صفحه را نبندید. اتصال را بررسی و دوباره ثبت کنید.';
+  }
  }finally{
   saving=false;
-  if(ticket===version)$('submit').disabled=$('note').disabled=$('answers').disabled=$('clear').disabled=false;
+  if(ticket===version){
+   $('submit').disabled=$('note').disabled=$('answers').disabled=$('clear').disabled=false;
+   measure();
+  }
  }
-};
+}
+$('submit').onclick=()=>submit();
+window.addEventListener('offline',()=>{if(clips&&!saving)sync('آفلاین','draft')});
+window.addEventListener('online',()=>{if(attempt&&dirty&&!saving)submit(true);else if(clips&&!saving)saveBadge()});
+window.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||!clips||saving||document.querySelector('dialog[open]'))return;
+ if(e.target.matches('input,textarea,select,[contenteditable=true]')){
+  if(e.key==='Escape'&&e.target===$('note'))noteOpen(false);
+  return;
+ }
+ if(e.repeat){if(e.key==='Enter'||e.key==='Backspace')e.preventDefault();return}
+ const k=e.key.toLowerCase(),values=Object.keys(groups[kind].options);
+ const code=kind==='beats'?({a:'aberrant',i:'af'})[k]||k.toUpperCase():'';
+ if(k==='arrowleft')$('prev').click();
+ else if(k==='arrowright')$('skip').click();
+ else if(k==='backspace')goBack();
+ else if(k==='g')showGrid();
+ else if(k==='d')toggleFlag();
+ else if(k==='c')recenter();
+ else if(k==='z')$('wide').click();
+ else if(k==='+'||k==='=')adjust(1);
+ else if(k==='-')adjust(-1);
+ else if(k==='/')noteOpen(true);
+ else if(k==='?')$('help').showModal();
+ else if(k==='enter'&&(!e.target.matches('button')||e.target.closest('#answers')))$('submit').click();
+ else if(values.includes(code))selectAnswer(code);
+ else if(/^[1-4]$/.test(k))selectAnswer(values[Number(k)-1]);
+ else return;
+ e.preventDefault();
+});
 $('logout').onclick=async()=>{
  if(!leave())return;
- reset();uid=null;latest={};
+ reset();stripCache.clear();uid=null;latest={};
  const {error}=await sb.auth.signOut({scope:'local'});
  if(error)status('خروج کامل نشد. دوباره تلاش کنید.','error');
  else location.reload();
@@ -351,7 +910,9 @@ $('login').onsubmit=async e=>{
  }catch{status('ورود انجام نشد. مشخصات حساب و اتصال را بررسی کنید.','error')}
  finally{$('enter').disabled=false}
 };
-window.addEventListener('resize',paint);
+function redraw(){if(clips){paint();drawRail(pos)}}
+window.addEventListener('resize',redraw);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
 window.addEventListener('beforeunload',event=>{if(dirty||saving){event.preventDefault();event.returnValue=''}});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 try{
@@ -361,7 +922,7 @@ try{
   global:{fetch:(url,options)=>fetch(url,{...options,cache:'no-store',referrerPolicy:'no-referrer'})}
  });
  sb.auth.onAuthStateChange((event,session)=>{
-  if(uid&&session?.user?.id!==uid){reset();uid=null;latest={};location.reload()}
+  if(uid&&session?.user?.id!==uid){reset();stripCache.clear();uid=null;latest={};location.reload()}
  });
  load();
 }catch{status('بارگذاری سامانه انجام نشد. اتصال را بررسی کنید.','error')}
