@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self' https://cdn.jsdelivr.net 'sha256-SFzok1SI/z3FeIkPqA6ogFbFquFNM+ttuHc83i8U+74='; style-src 'unsafe-inline'; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self' https://cdn.jsdelivr.net 'sha256-4fuR+bQDRMhZVGMONQYucubHbw/kcQr8s3RyoIzoPbw='; style-src 'unsafe-inline'; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'">
 <title>بازخوانی نوار قلب | ECGLab</title>
 <style>
 :root{color-scheme:light;--text:#142f40;--muted:#4b6471;--line:#cbd9dc;--green:#00675e;--pale:#e2f5ef}
@@ -101,6 +101,7 @@ canvas{display:block;width:100%;height:clamp(245px,34vh,410px);touch-action:pan-
   <div class="row"><output dir="ltr" id="reading"></output><button id="clear">پاک کردن اندازه</button></div></div>
   <details class="hint"><summary>نوار فیلترشده · ۱۲۸ هرتز</summary>در صورت قطع داده یا ناخوانا بودن موج، «نامشخص» را انتخاب کنید. اگر قله بیرون قاب است، بازه یا دامنهٔ نمایش را تغییر دهید.</details>
   <div id="previous" hidden></div>
+  <div id="guide" hidden role="status" style="padding:6px 12px;color:#84390a;background:#fff3dc;border-radius:6px"></div>
   <fieldset id="answers" aria-label="تشخیص"></fieldset>
   <label>یادداشت اختیاری<textarea id="note" rows="1" maxlength="500" placeholder="بدون اطلاعات هویتی بیمار"></textarea></label>
   <div class="row between" id="navigation"><button id="prev">قبلی</button><button id="skip">بعدی بدون ثبت</button><button id="submit" class="primary">ثبت و بعدی</button></div>
@@ -196,10 +197,17 @@ function list(){
  }
 }
 for(const role of ['resident','physician'])$(role).onclick=()=>{stage=role;list()};
+function guide(){
+ const need=kind==='pauses'&&rating==='gap'&&taps.length!==2;
+ $('guide').hidden=!need;
+ $('guide').textContent=!need?'':taps.length?'حالا روی قلهٔ سمت راست فاصله بزنید.':'برای ثبت، روی دو قلهٔ سمت چپ و راست فاصله در نوار بزنید.';
+ if(!$('submit').disabled)$('submit').textContent=need?(taps.length?'انتخاب قلهٔ دوم روی نوار':'انتخاب دو قله روی نوار'):(stage==='resident'?'ثبت نظر اولیه و بعدی':'تأیید نظر نهایی و بعدی');
+}
 function updateRatings(){
+ guide();
  for(const b of $('answers').children)b.setAttribute('aria-pressed',String(b.value===rating));
 }
-function change(){dirty=true;attempt=null;$('saveStatus').textContent='هنوز ثبت نشده است.'}
+function change(){guide();dirty=true;attempt=null;$('saveStatus').textContent='هنوز ثبت نشده است.'}
 async function openCase(k,i,notice=''){
  if(!Number.isInteger(i)||i<1||i>counts[k]||!leave()){$("position").value=pos;return}
  if(k!==kind){$('gain').value='1';$('span').value=k==='morphology'?'2':k==='beats'?'6':'10'}
@@ -243,6 +251,7 @@ $('gain').onchange=$('span').onchange=paint;
 $('clear').onclick=()=>{taps=[];paint();change()};
 function paint(){
  if(!clips)return;
+ guide();
  trace(clips.a,$('waveA'));if(clips.b)trace(clips.b,$('waveB'));
  $('reading').textContent=taps.length===2?fa(Math.round(Math.abs(taps[1]-taps[0])*1000/128))+' ms':taps.length?'۱ / ۲':'';
 }
@@ -282,7 +291,7 @@ function trace(d,c){
   if(kind!=='pauses'||saving||$('clear').disabled)return;
   const px=ev.clientX-c.getBoundingClientRect().left;
   if(px<x(from)||px>=x(to))return;
-  if(taps.length===2)taps=[];
+  if(taps.length===2){$('saveStatus').textContent='برای انتخاب دوباره، «پاک کردن اندازه» را بزنید.';return}
   const point=Math.min(to-1,Math.round((px-start)*span/(end-start)+lo));
   if(!taps.includes(point))taps.push(point);
   paint();change();
@@ -291,7 +300,10 @@ function trace(d,c){
 $('submit').onclick=async()=>{
  if(saving||!clips||$('submit').disabled)return;
  if(!rating){$('saveStatus').textContent='ابتدا یک گزینه انتخاب کنید.';return}
- if(kind==='pauses'&&(taps.length===1||(rating==='gap'&&taps.length!==2))){
+ if(kind==='pauses'&&rating==='gap'&&taps.length!==2){
+  guide();$('waveA').scrollIntoView({block:'center'});return;
+ }
+ if(kind==='pauses'&&taps.length===1){
   $('saveStatus').textContent='دو قلهٔ مجزا را انتخاب کنید. اگر قابل تشخیص نیستند، اندازه را پاک کنید و نظر را تغییر دهید.';return;
  }
  const prior=latest[key(kind,pos)];
