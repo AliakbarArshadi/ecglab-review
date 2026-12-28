@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self' https://cdn.jsdelivr.net 'sha256-SFzok1SI/z3FeIkPqA6ogFbFquFNM+ttuHc83i8U+74='; style-src 'unsafe-inline'; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'">
+<title>بازخوانی نوار قلب | ECGLab</title>
+<style>
+:root{color-scheme:light;--text:#142f40;--muted:#4b6471;--line:#cbd9dc;--green:#00675e;--pale:#e2f5ef}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f4f7f8;color:var(--text);font:16px/1.65 Tahoma,Arial,sans-serif}
+header{background:white;border-bottom:1px solid var(--line)}
+.wrap,main{max-width:1180px;margin:auto;padding:12px 20px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.brand{font:700 19px Arial;letter-spacing:-.4px;color:var(--green);display:flex;align-items:center;gap:7px}
+h1,h2,p{margin:0 0 8px}h1{font-size:23px}h2{font-size:19px}
+small,.hint,label{font-size:14px;color:var(--muted)}
+button,input,textarea,select{font:inherit;color:inherit;background:white;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 13px}
+button{cursor:pointer;touch-action:manipulation}
+button:hover:enabled{border-color:var(--green);background:var(--pale);color:var(--green)}
+button:disabled,fieldset:disabled{opacity:.58;cursor:default}
+:focus-visible{outline:3px solid #3885d3;outline-offset:2px}
+.primary,button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green);font-weight:bold}
+.secondary{color:var(--green);background:var(--pale);border-color:#a9d8cb}
+.login{background:white;padding:28px;border:1px solid var(--line);border-radius:13px;width:min(100%,410px);margin:7vh auto 0}
+.login input,.login button{width:100%;margin:4px 0 14px}
+#status{color:var(--green);font-weight:bold;margin:8px auto;max-width:1138px}
+#status.error{color:#993914}
+#status.busy:before{content:'';display:inline-block;width:12px;height:12px;border:2px solid #bfd8cf;border-top-color:var(--green);border-radius:50%;margin-left:7px;animation:rotate .85s linear infinite}
+@keyframes rotate{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#status.busy:before{animation:none}}
+#home{max-width:790px;margin:5vh auto}
+#batches{border-top:1px solid var(--line);margin:22px 0}
+.category{padding:18px 0;border-bottom:1px solid var(--line)}
+.category strong{font-size:18px}
+progress{display:block;width:100%;height:8px;accent-color:var(--green);margin:8px 0}
+#toolbar{margin:8px 0}
+#plots{display:flex;gap:10px;direction:ltr}
+figure{margin:0;flex:1;min-width:0;background:white;overflow:hidden;border:1px solid var(--line);border-radius:8px;padding:6px}
+figcaption{color:var(--muted);font:600 14px Arial;margin:2px 6px}
+canvas{display:block;width:100%;height:clamp(245px,34vh,410px);touch-action:pan-y;cursor:crosshair}
+#reading{font:bold 17px monospace;color:#92400e}#tools{margin:7px 0}
+#previous{padding:10px 14px;background:#fff3dc;border-right:3px solid #b56b22;white-space:pre-wrap;overflow-wrap:anywhere}
+#answers{border:0;margin:6px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px}
+#answers button{font-size:15px;line-height:1.55}
+#note{display:block;width:100%;resize:vertical;min-height:46px}
+#submit{min-width:160px}#navigation{margin:10px 0}
+#position{width:80px;text-align:center;padding:4px}
+#view{margin-top:7px}
+@media(max-width:720px){
+ .wrap,main{padding:9px 10px}body{font-size:15px}.row{gap:7px}
+ button,input,select{padding:5px 9px}h1{font-size:19px}h2{font-size:17px}
+ .login{padding:18px}.category{padding:14px 0}.category strong{font-size:16px}
+ #plots{flex-direction:column;gap:4px}figure{padding:3px}canvas{height:239px}
+ #plots.pair canvas{height:180px}#answers{grid-template-columns:1fr 1fr}
+ #submit{flex:auto;min-width:130px}#navigation button{flex:auto}
+ #home{margin-top:12px}.brand{font-size:16px}
+}
+</style>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"
+ integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
+</head>
+<body>
+<header><div class="wrap row between">
+ <span class="brand" dir="ltr"><svg width="35" height="24" viewBox="0 0 35 24" aria-hidden="true"><path d="M1 13H9L13 3L18 21L22 9L25 13H34" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg>ECGLab</span>
+ <div class="row"><button id="back" hidden>فهرست بازخوانی</button><button id="logout" hidden>خروج</button></div>
+</div></header>
+<main>
+ <noscript>برای بازخوانی نوار، جاوااسکریپت مرورگر را فعال کنید.</noscript>
+ <div id="status" role="status" aria-live="polite"></div><button hidden id="retry">تلاش دوباره</button>
+ <form id="login" class="login" hidden>
+  <h1>بازخوانی نوار قلب</h1><p class="hint">با حساب قبلی بازبینی ضربان‌ها وارد شوید.</p>
+  <label>ایمیل<input type="email" autocomplete="username" dir="ltr" id="email" required></label>
+  <label>رمز عبور<input type="password" autocomplete="current-password" dir="ltr" id="password" required></label>
+  <button class="primary" id="enter">ورود به بازخوانی</button>
+ </form>
+ <section id="home" hidden>
+  <h1>بازخوانی نوار قلب</h1>
+  <p>نقش خود را در این نوبت انتخاب کنید.</p>
+  <div class="row"><button id="resident">رزیدنت · نظر اولیه</button><button id="physician">پزشک · نظر نهایی</button></div>
+  <div id="batches"></div>
+  <small>نقش را کاربر انتخاب می‌کند. در حساب مشترک، هویت فرد جداگانه بررسی نمی‌شود. اطلاعات بیمار را در یادداشت ننویسید.</small>
+ </section>
+ <section id="view" hidden>
+  <div class="row between"><h2 id="title"></h2><div class="row"><input id="position" type="number" min="1" inputmode="numeric" aria-label="شماره مورد"><span id="total"></span><button id="jump">برو</button></div></div>
+  <progress id="progress" aria-label="پیشرفت بازخوانی"></progress>
+  <div class="row between" id="toolbar"><span id="task"></span><div class="row">
+   <label>بازه <select id="span" aria-label="ثانیه"><option>2</option><option>4</option><option>6</option><option>10</option><option>20</option><option>30</option></select> ثانیه</label>
+   <label>دامنه <select id="gain" dir="ltr"><option>0.01</option><option>0.1</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select></label>
+  </div></div>
+  <div id="plots">
+   <figure><figcaption id="caption" hidden>A</figcaption><canvas id="waveA" aria-label="نوار اول"></canvas></figure>
+   <figure id="second" hidden><figcaption>B</figcaption><canvas id="waveB" aria-label="نوار دوم"></canvas></figure>
+  </div>
+  <div class="row between" id="tools"><span id="scale" class="hint">خط آبی مرکز بررسی است. خط عمودی کنار لید معادل ۰٫۵ میلی‌ولت است. ↕ یعنی بخشی از موج بیرون قاب است.</span>
+  <div class="row"><output dir="ltr" id="reading"></output><button id="clear">پاک کردن اندازه</button></div></div>
+  <details class="hint"><summary>نوار فیلترشده · ۱۲۸ هرتز</summary>در صورت قطع داده یا ناخوانا بودن موج، «نامشخص» را انتخاب کنید. اگر قله بیرون قاب است، بازه یا دامنهٔ نمایش را تغییر دهید.</details>
+  <div id="previous" hidden></div>
+  <fieldset id="answers" aria-label="تشخیص"></fieldset>
+  <label>یادداشت اختیاری<textarea id="note" rows="1" maxlength="500" placeholder="بدون اطلاعات هویتی بیمار"></textarea></label>
+  <div class="row between" id="navigation"><button id="prev">قبلی</button><button id="skip">بعدی بدون ثبت</button><button id="submit" class="primary">ثبت و بعدی</button></div>
+  <div id="saveStatus" role="status"></div>
+ </section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const groups={
+ pauses:{title:'فاصله‌های طولانی',task:'دو قلهٔ دو طرف فاصله را لمس کنید.',options:{gap:'فاصلهٔ طولانی واقعی',miss:'QRS جاافتاده',noise:'آرتیفکت',uncertain:'نامشخص'}},
+ beats:{title:'بازخوانی ضربان',task:'ضربان روی خط آبی را بررسی کنید.',options:{N:'N · طبیعی',S:'S · فوق بطنی',aberrant:'S با هدایت نابجا',V:'V · بطنی',F:'F · ترکیبی',X:'آرتیفکت',Q:'نامشخص'}},
+ morphology:{title:'مقایسهٔ شکل موج',task:'شکل ضربان مرکزی دو نوار را مقایسه کنید.',options:{same:'هر دو V با شکل مشابه',different:'هر دو V با شکل متفاوت',other:'حداقل یکی V نیست',uncertain:'نامشخص'}}
+};
+const fa=n=>n.toLocaleString('fa-IR',{useGrouping:false});
+const stageName=s=>s==='physician'?'پزشک':'رزیدنت';
+let sb,uid,batch,stage,kind,pos,clips,taps=[],rating='',dirty=false,saving=false,attempt=null,version=0;
+let counts={},latest={},pendingOnly=false;
+const key=(k,i)=>k+'/'+i;
+function status(message='',type=''){
+ $('status').className=type;$('status').textContent=message;$('retry').hidden=type!=='error';
+}
+function reset(){
+ ++version;clips=null;dirty=false;rating='';taps=[];attempt=null;
+ $('answers').replaceChildren();$('reading').textContent='';$('note').value='';$('previous').textContent='';$('saveStatus').textContent='';
+ for(const c of [$('waveA'),$('waveB')]){c.width=1;c.onclick=null}
+ $('view').hidden=$('home').hidden=$('back').hidden=true;
+}
+function leave(){return !saving&&(!dirty||confirm('تغییر ثبت‌نشده دارید. بدون ذخیره خارج می‌شوید؟'))}
+function check(result){if(result.error)throw result.error;return result.data}
+async function load(){
+ reset();const ticket=version;stage=null;uid=null;counts={};latest={};
+ $('logout').hidden=$('login').hidden=true;
+ status('در حال بررسی دسترسی…','busy');
+ try{
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){status();$('login').hidden=false;return}
+  const user=check(await sb.auth.getUser()).user;
+  if(ticket!==version)return;
+  uid=user.id;$('logout').hidden=false;
+  const batches=check(await sb.from('case_batches').select('batch').eq('assigned_to',uid).eq('ready',true));
+  if(ticket!==version)return;
+  if(batches.length!==1){status('مجموعهٔ فعالی برای این حساب پیدا نشد. با مسئول مطالعه تماس بگیرید.','error');return}
+  batch=batches[0].batch;
+  const index=check(await sb.from('case_strips').select('kind,position').eq('batch',batch));
+  if(ticket!==version)return;
+  for(const k of Object.keys(groups)){
+   counts[k]=index.filter(i=>i.kind===k).length;
+   if(!counts[k])throw Error();
+  }
+  for(let off=0;;off+=400){
+   const rows=check(await sb.from('case_opinions').select('id,kind,position,stage,seq').eq('batch',batch).order('seq').range(off,off+399));
+   if(ticket!==version)return;
+   for(const r of rows)latest[key(r.kind,r.position)]=r;
+   if(rows.length<400)break;
+  }
+  status();$('home').hidden=false;list();
+ }catch(error){
+  if(ticket===version)status(error?.code==='PGRST205'?'صف بازخوانی هنوز فعال نشده است.':'دریافت مجموعه ممکن نشد. اتصال و دسترسی حساب را بررسی کنید.','error');
+ }
+}
+function done(k,i){
+ const r=latest[key(k,i)];return !!r&&(stage==='resident'||r.stage==='physician');
+}
+function progress(k){
+ return Array.from({length:counts[k]},(_,i)=>latest[key(k,i+1)]).filter(Boolean);
+}
+function next(k,start=0){
+ for(let a=0;a<counts[k];a++){
+  const n=(start+a)%counts[k]+1;
+  if(!done(k,n)&&(!pendingOnly||latest[key(k,n)]?.stage==='resident'))return n;
+ }
+ return 0;
+}
+function list(){
+ for(const role of ['resident','physician'])$(role).setAttribute('aria-pressed',String(stage===role));
+ const box=$('batches');box.replaceChildren();
+ for(const [k,g] of Object.entries(groups)){
+  const rows=progress(k),final=rows.filter(r=>r.stage==='physician').length,waiting=rows.length-final;
+  const section=document.createElement('section');section.className='category';
+  const name=document.createElement('strong');name.textContent=g.title+' · '+fa(counts[k])+' مورد';
+  const info=document.createElement('div');info.className='hint';
+  info.textContent=fa(counts[k]-rows.length)+' بدون پاسخ  ·  '+fa(waiting)+' در انتظار پزشک  ·  '+fa(final)+' نهایی';
+  const bar=document.createElement('progress');bar.max=counts[k];bar.value=stage==='resident'?rows.length:final;bar.setAttribute('aria-label',g.title);
+  const links=document.createElement('div');links.className='row';
+  const action=(title,only)=>{
+   const b=document.createElement('button');b.textContent=title;b.className=only?'primary':'secondary';
+   b.onclick=()=>{pendingOnly=only;openCase(k,next(k)||1)};links.append(b);
+  };
+  if(stage==='physician'&&waiting)action('بررسی نظر رزیدنت',true);
+  if(stage)action((stage==='physician'?final:rows.length)===counts[k]?'مرور پاسخ‌ها':'ادامهٔ بازخوانی',false);
+  section.append(name,info,bar,links);box.append(section);
+ }
+}
+for(const role of ['resident','physician'])$(role).onclick=()=>{stage=role;list()};
+function updateRatings(){
+ for(const b of $('answers').children)b.setAttribute('aria-pressed',String(b.value===rating));
+}
+function change(){dirty=true;attempt=null;$('saveStatus').textContent='هنوز ثبت نشده است.'}
+async function openCase(k,i,notice=''){
+ if(!Number.isInteger(i)||i<1||i>counts[k]||!leave()){$("position").value=pos;return}
+ if(k!==kind){$('gain').value='1';$('span').value=k==='morphology'?'2':k==='beats'?'6':'10'}
+ reset();const ticket=version;
+ kind=k;pos=i;$('back').hidden=false;
+ status('در حال دریافت نوار…','busy');
+ try{
+  const query=t=>sb.from(t).select(t==='case_strips'?'clips':'id,stage,rating,note,peaks').eq('batch',batch).eq('kind',k).eq('position',i);
+  const [a,b]=await Promise.all([query('case_strips').single(),query('case_opinions').order('seq',{ascending:false}).limit(1)]);
+  if(ticket!==version)return;
+  clips=check(a).clips;const prior=check(b)[0];latest[key(k,i)]=prior;
+  const locked=prior?.stage==='physician'&&stage==='resident';
+  const g=groups[k],pair=k==='morphology',gap=k==='pauses';
+  $('title').textContent=g.title+' · '+stageName(stage);$('task').textContent=g.task;
+  $('position').max=counts[k];$('position').value=i;$('total').textContent='از '+fa(counts[k]);
+  $('progress').max=counts[k];$('progress').value=progress(k).filter(r=>stage==='resident'||r.stage==='physician').length;
+  $('second').hidden=$('caption').hidden=!pair;$('plots').classList.toggle('pair',pair);
+  $('clear').hidden=$('reading').hidden=!gap;
+  $('previous').hidden=!prior;
+  if(prior)$('previous').textContent=(prior.stage==='physician'?'نظر نهایی پزشک':'نظر اولیهٔ رزیدنت')+' · '+g.options[prior.rating]+(prior.note?' — '+prior.note:'');
+  rating=prior?.rating||'';taps=prior?.peaks.slice()||[];
+  $('note').value=prior?.stage===stage?prior.note:'';
+  $('answers').replaceChildren();
+  for(const [value,title] of Object.entries(g.options)){
+   const button=document.createElement('button');button.textContent=title;button.value=value;
+   button.onclick=()=>{rating=value;updateRatings();change()};$('answers').append(button);
+  }
+  $('note').disabled=$('answers').disabled=$('clear').disabled=locked;
+  $('submit').disabled=locked;$('submit').textContent=locked?'نهایی شده':stage==='resident'?'ثبت نظر اولیه و بعدی':'تأیید نظر نهایی و بعدی';
+  $('prev').disabled=i===1;$('skip').disabled=i===counts[k];
+  $('view').hidden=false;status(notice);updateRatings();paint();window.scrollTo(0,0);
+ }catch{if(ticket===version){clips=null;status('نوار دریافت نشد. دوباره تلاش کنید.','error')}}
+}
+$('note').oninput=change;
+$('prev').onclick=()=>openCase(kind,pos-1);
+$('skip').onclick=()=>openCase(kind,pos+1);
+$('jump').onclick=()=>openCase(kind,Number($('position').value));
+$('back').onclick=()=>{if(leave())load()};
+$('retry').onclick=()=>{if(leave())location.reload()};
+$('gain').onchange=$('span').onchange=paint;
+$('clear').onclick=()=>{taps=[];paint();change()};
+function paint(){
+ if(!clips)return;
+ trace(clips.a,$('waveA'));if(clips.b)trace(clips.b,$('waveB'));
+ $('reading').textContent=taps.length===2?fa(Math.round(Math.abs(taps[1]-taps[0])*1000/128))+' ms':taps.length?'۱ / ۲':'';
+}
+function trace(d,c){
+ const g=c.getContext('2d'), w=c.clientWidth,h=c.clientHeight, ratio=Math.min(devicePixelRatio,3);
+ c.width=w*ratio;c.height=h*ratio;g.scale(ratio,ratio);
+ const n=d.uv[0].length, span=128*Number($('span').value),lo=d.center-span/2;
+ const from=Math.max(0,lo),to=Math.min(n,lo+span);
+ const top=15, lane=(h-top-24)/d.uv.length, x=i=>36+(w-49)*(i-lo)/span, start=x(lo), end=x(lo+span);
+ const scale=lane*0.37*Number($('gain').value)/1000;
+ g.direction='ltr';g.fillStyle='white';g.fillRect(0,0,w,h);
+ for(let i=0;i<=(span/128)/.04;i++){
+    const xx=x(lo+i*128*.04);g.fillStyle=i%5?'#fbf2ef':'#efd9d5';g.fillRect(xx,top,1,h-top-23);
+ }
+ g.fillStyle='#e7f4fc88';g.fillRect(x(d.center-3),top,x(d.center+3)-x(d.center-3),h-top-23);
+ for(let j=0;j<d.uv.length;j++){
+    const yy=top+lane*(j+.5);
+    g.font='bold 11px sans-serif';g.textAlign='left';g.fillStyle='#324755';g.fillText(d.leads[j],0,yy-10,35);
+    const vals=d.uv[j].slice(from,to), mid=[...vals].sort((a,b)=>a-b)[Math.floor(vals.length/2)];
+    g.save();g.beginPath();g.rect(start,yy-lane/2,end-start,lane);g.clip();
+    for(let i=-Math.ceil(lane/scale/200);i<=Math.ceil(lane/scale/200);i++){
+       g.fillStyle=i%5?'#fcf2ee':'#f0d7d2';g.fillRect(start,yy+i*100*scale,end-start,1);
+    }
+    g.strokeStyle='#112c3c';g.lineWidth=1.15;g.beginPath();
+    vals.forEach((v,i)=>g.lineTo(x(i+from),yy-(v-mid)*scale));g.stroke();g.restore();
+    g.fillStyle='#456b7c';g.fillRect(start-5,yy-500*scale,2,500*scale);
+    if(vals.some(v=>Math.abs(v-mid)*scale>lane*.5)){g.fillStyle='#b84520';g.fillText('↕',4,yy+15)}
+ }
+ g.fillStyle='#e7edef';g.fillRect(start,top,x(from)-start,h-top-23);g.fillRect(x(to),top,end-x(to),h-top-23);
+ g.font='12px monospace';g.textAlign='center';g.fillStyle='#3f5b69';
+ for(let i=-30;i<=30;i+=Math.max(1,Math.ceil(span*36/(128*(w-49))))){
+    const xx=x(d.center+i*128);if(xx>=start&&xx<=end)g.fillText(i+'s',xx,h-5)
+ }
+ g.strokeStyle='#2875af';g.beginPath();g.setLineDash([5,4]);g.moveTo(x(d.center),top);g.lineTo(x(d.center),h-24);g.stroke();g.setLineDash([]);
+ for(const s of taps)if(s>=lo&&s<lo+span){g.fillStyle='#b6410b';g.fillRect(x(s),top,2,h-top-23)}
+ c.onclick=ev=>{
+  if(kind!=='pauses'||saving||$('clear').disabled)return;
+  const px=ev.clientX-c.getBoundingClientRect().left;
+  if(px<x(from)||px>=x(to))return;
+  if(taps.length===2)taps=[];
+  const point=Math.min(to-1,Math.round((px-start)*span/(end-start)+lo));
+  if(!taps.includes(point))taps.push(point);
+  paint();change();
+ };
+}
+$('submit').onclick=async()=>{
+ if(saving||!clips||$('submit').disabled)return;
+ if(!rating){$('saveStatus').textContent='ابتدا یک گزینه انتخاب کنید.';return}
+ if(kind==='pauses'&&(taps.length===1||(rating==='gap'&&taps.length!==2))){
+  $('saveStatus').textContent='دو قلهٔ مجزا را انتخاب کنید. اگر قابل تشخیص نیستند، اندازه را پاک کنید و نظر را تغییر دهید.';return;
+ }
+ const prior=latest[key(kind,pos)];
+ if(stage==='physician'&&!confirm('نظر نهایی پزشک برای این مورد ثبت شود؟'))return;
+ const ticket=version;
+ saving=true;
+ $('submit').disabled=$('note').disabled=$('answers').disabled=$('clear').disabled=true;
+ $('saveStatus').textContent='در حال ثبت…';
+ try{
+  attempt??={id:crypto.randomUUID(),batch,kind,position:pos,stage,prior:prior?.id||null,rating,
+    note:$('note').value.trim(),peaks:taps.slice().sort((a,b)=>a-b)};
+  const entry=attempt;
+  const result=await sb.from('case_opinions').insert(entry).select('id').single();
+  if(ticket!==version)return;
+  if(result.error?.code==='23505'){
+   const stored=check(await sb.from('case_opinions').select('id').eq('id',entry.id));
+   if(ticket!==version)return;
+   if(!stored.length){
+    $('saveStatus').textContent='پاسخ جدیدی روی دستگاه دیگر ثبت شده است. از فهرست، نظر تازه را بررسی کنید.';return;
+   }
+  }else if(check(result)?.id!==entry.id)throw Error();
+  latest[key(kind,pos)]=entry;dirty=false;saving=false;
+  const n=next(kind,pos);
+  if(n)await openCase(kind,n,'نظر قبلی ثبت شد.');
+  else{reset();$('home').hidden=false;status('ثبت شد. همهٔ موارد این بخش در مرحلهٔ انتخابی بررسی شدند.');list()}
+ }catch{
+  if(ticket===version)$('saveStatus').textContent='ثبت تأیید نشد. صفحه را نبندید. اتصال را بررسی و دوباره ثبت کنید.';
+ }finally{
+  saving=false;
+  if(ticket===version)$('submit').disabled=$('note').disabled=$('answers').disabled=$('clear').disabled=false;
+ }
+};
+$('logout').onclick=async()=>{
+ if(!leave())return;
+ reset();uid=null;latest={};
+ const {error}=await sb.auth.signOut({scope:'local'});
+ if(error)status('خروج کامل نشد. دوباره تلاش کنید.','error');
+ else location.reload();
+};
+$('login').onsubmit=async e=>{
+ e.preventDefault();$('enter').disabled=true;
+ try{
+  check(await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));
+  $('password').value='';await load();
+ }catch{status('ورود انجام نشد. مشخصات حساب و اتصال را بررسی کنید.','error')}
+ finally{$('enter').disabled=false}
+};
+window.addEventListener('resize',paint);
+window.addEventListener('beforeunload',event=>{if(dirty||saving){event.preventDefault();event.returnValue=''}});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+try{
+ const config=window.REVIEW_CONFIG;
+ sb=supabase.createClient(config.url,config.key,{
+  auth:{detectSessionInUrl:false},
+  global:{fetch:(url,options)=>fetch(url,{...options,cache:'no-store',referrerPolicy:'no-referrer'})}
+ });
+ sb.auth.onAuthStateChange((event,session)=>{
+  if(uid&&session?.user?.id!==uid){reset();uid=null;latest={};location.reload()}
+ });
+ load();
+}catch{status('بارگذاری سامانه انجام نشد. اتصال را بررسی کنید.','error')}
+</script>
+</body>
+</html>
