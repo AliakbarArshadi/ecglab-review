@@ -1,312 +1,559 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self' https://cdn.jsdelivr.net 'sha256-CRzs469rWs9RdGY+edkAE3pfKWxFwtBG1SsBVXzQ3NA='; style-src 'unsafe-inline'; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'">
-<title>بازخوانی نوار قلب | ECGLab</title>
-<style>
-:root {
- color-scheme:light dark;--text:#142f40;--muted:#496171;--line:#cbd9dc;--green:#00675e;--pale:#e2f5ef;
- --surface:white;--bg:#f4f7f8;--paper:#fffdfa;--grid:#f8eae6;--major:#efd4cf;--blue:#2768cb;
- --target:#337fe01c;--violet:#773bab;--lav:#f5edff;--orange:#9d470a;--warn:#fff3dc;
- --n:#147839;--nBg:#e9f7ec;--v:#b72134;--vBg:#fff0f2;
-}
-@media(prefers-color-scheme:dark){
- :root{--surface:#15232c;--text:#ebf3f6;--muted:#b1c2ce;--line:#39515e;--bg:#0b141a;--paper:#11181c;
-  --grid:#251f25;--major:#432c32;--blue:#82b5ff;--target:#75a7fe22;--green:#79ded0;--pale:#123f3c;
-  --violet:#d9b8ff;--lav:#322345;--orange:#ffc37e;--warn:#452f19;--n:#91e7ad;--nBg:#173d2b;--v:#ff9ea9;--vBg:#4a222b}
-}
-*{box-sizing:border-box}
-[hidden],:empty:is(#status,#calipers,#saveStatus){display:none!important}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Tahoma,Arial,sans-serif}
-header{background:var(--surface);border-bottom:1px solid var(--line)}
-.wrap,main{max-width:1390px;margin:auto;padding:10px 20px}
-.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.between{justify-content:space-between}
-.brand{font:700 19px Arial;letter-spacing:-.4px;color:var(--green);display:flex;align-items:center;gap:7px}
-h1,h2,p{margin:0 0 8px}h1{font-size:23px}h2{font-size:18px}
-small,.hint,label{font-size:14px;color:var(--muted)}
-button,input,textarea,select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 13px}
-button{cursor:pointer;touch-action:manipulation}
-button:disabled,fieldset:disabled{opacity:.55;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
-.primary,button[aria-pressed=true]{background:var(--green);color:var(--surface);border-color:var(--green);font-weight:bold}
-.secondary{color:var(--green);background:var(--pale);border-color:var(--green)}
-.login{background:var(--surface);padding:28px;border:1px solid var(--line);border-radius:13px;width:min(100%,410px);margin:7vh auto 0}
-.login input,.login button{width:100%;margin:4px 0 14px}
-#status{color:var(--green);font-weight:bold;margin:8px auto;max-width:1138px}
-#status.error,#jumpMsg,#saveStatus{color:var(--orange)}
-#status.busy:before,#sync.busy:before{content:'';display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--green);border-radius:50%;margin-left:7px;animation:rotate .85s linear infinite}
-@keyframes rotate{to{transform:rotate(360deg)}}
-#home{max-width:790px;margin:5vh auto}
-#batches{border-top:1px solid var(--line);margin:22px 0}
-.category{padding:18px 0;border-bottom:1px solid var(--line)}
-.category strong{font-size:18px}
-progress{display:block;width:100%;height:8px;accent-color:var(--green);margin:8px 0}
-.reviewing main{padding-block:4px max(6px,env(safe-area-inset-bottom))}
-.reviewing .wrap{padding-block:4px}
-.reviewing .brand{display:none}
-#title{margin:0;color:var(--green);font-weight:bold;font-size:15px}
-.reviewing :is(.wrap,#view) button,.reviewing select{min-height:36px;font-size:14px;padding:4px 11px}
-.reviewing :is(.wrap,#browse) button{background:transparent;border-color:transparent}
-#info{border:1px solid var(--line)!important;width:36px;font-weight:bold;border-radius:50%;font-size:17px!important}
-#percent{font-weight:bold;color:var(--green);margin-inline:4px}
-#sync{font-size:13px;color:var(--green)}
-#sync.draft{color:var(--orange)}
-#browse #flagsChip,#noterow #flagBtn,#pass,#startFlags{background:var(--lav);color:var(--violet)}
-#noterow #flagBtn[aria-pressed=true]{border-color:var(--violet)}
-.flag{width:18px;height:18px;vertical-align:middle;stroke:currentColor;stroke-width:1.75;fill:none;margin-left:3px}
-#flagBtn[aria-pressed=true] svg,#flagsChip svg{fill:currentColor}
-#seekrow{gap:12px}
-#seekrow button{font:24px/1 Arial;width:40px;padding:0}
-#seekWrap{position:relative;flex:1;height:32px}
-#rail,#seek{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;cursor:pointer}
-#seek{opacity:0}
-#seekWrap:focus-within{outline:2px solid var(--blue);border-radius:6px}
-#bubble{position:absolute;top:30px;background:var(--text);color:var(--surface);border-radius:5px;padding:3px 8px;pointer-events:none;z-index:3;transform:translateX(-50%);white-space:nowrap;font-size:14px}
-#pass{padding:3px 10px;border-radius:5px;font-size:14px}
-#pass button{color:inherit;background:transparent;border:0}
-#task{padding:3px 0;text-align:center}
-#plots{display:flex;gap:10px;direction:ltr}
-figure{position:relative;margin:0;flex:1;min-width:0;background:var(--paper);overflow:hidden;border:1px solid var(--line);border-radius:9px}
-figcaption{position:absolute;top:4px;left:8px;color:var(--muted);font:600 14px Arial;pointer-events:none}
-canvas{display:block;width:100%;height:clamp(244px,calc(100dvh - 420px),580px);touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
-.overview{height:30px;border-bottom:1px solid var(--line);cursor:ew-resize}
-#tools{margin:5px auto;max-width:580px}
-#tools button,#tools select{min-width:42px}
-#reading{font:bold 17px monospace;color:var(--orange)}
-#calipers{margin:3px 0;font-size:13px;min-height:36px}
-#fine button{min-width:40px}
-#previous{padding:6px 12px;background:var(--warn);border-right:3px solid var(--orange);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
-#actions{margin:auto;max-width:850px}
-#answers{min-width:0;border:0;margin:5px 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-#answers button{font-size:15px;line-height:1.45;min-height:49px;position:relative}
-#answers.beats{grid-template-columns:repeat(6,1fr);direction:ltr}
-#answers.beats button{display:flex;flex-direction:column;justify-content:center;align-items:center;grid-column:span 2;color:var(--ink,var(--text));background:var(--tint,var(--surface));font-size:13px}
-#answers.beats button:nth-child(n+7){grid-column:span 3;flex-direction:row;gap:7px;min-height:37px}
-#answers button b{font:700 20px Arial}
-#answers [value=N],#answers [value=af]{--ink:var(--n);--tint:var(--nBg)}
-#answers [value=V]{--ink:var(--v);--tint:var(--vBg)}
-#answers [value=S],#answers [value=aberrant]{--ink:var(--orange);--tint:var(--warn)}
-#answers.beats button[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
-#answers button[aria-pressed=true]:after{content:'✓';position:absolute;top:3px;right:5px;font:700 14px Arial}
-#noteBtn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#note{display:block;width:100%;resize:vertical;margin:5px auto}
-#quickLabel{display:flex;align-items:center;gap:6px;font-size:13px}
-#quick{min-height:20px;accent-color:var(--green)}
-#submit{width:100%;margin-top:5px;min-height:44px!important;font-weight:bold}
-dialog{background:var(--surface);color:var(--text);width:min(94vw,580px);max-height:90dvh;border:1px solid var(--line);border-radius:14px;padding:16px}
-dialog::backdrop{background:#07172085}
-dialog p{font-size:14px}
-dialog .row{margin-bottom:10px}
-.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px}
-kbd{font:14px monospace;direction:ltr;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:2px;text-align:center}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(45px,1fr));gap:5px;max-height:42dvh;overflow:auto;padding:6px;margin-top:8px}
-#grid button{font-size:14px;padding:3px;position:relative}
-#grid button.resident{background:var(--warn);color:var(--orange)}
-#grid button.physician{background:var(--pale);color:var(--green)}
-#grid button[data-flag=true]:before{content:'';position:absolute;top:3px;right:3px;background:var(--violet);width:7px;height:7px;border-radius:50%}
-#grid button[aria-current=true]{outline:2px solid var(--blue)}
-#filters button,#startFlags{font-size:13px;padding:5px 8px;min-height:40px}
-#position{width:78px;text-align:center;padding:4px}
-#startFlags{display:block;margin:6px 0}
-@media(hover:hover){button:hover:enabled{border-color:var(--green)!important;box-shadow:inset 0 0 0 1px var(--green)}}
-@media(max-width:720px){
- .wrap,main{padding:8px 10px}body{font-size:15px}.row{gap:5px}
- button,input,select{padding:5px 9px}h1{font-size:19px}h2{font-size:17px}
- .login{padding:18px}.category{padding:14px 0}.category strong{font-size:16px}
- #plots{flex-direction:column;gap:4px}canvas{height:clamp(205px,calc(100dvh - 480px),390px)}
- #plots.pair canvas:not(.overview){height:clamp(137px,calc(50dvh - 231px),270px)}
- #plots .overview{height:25px}#answers{grid-template-columns:1fr 1fr}
- #home{margin-top:12px}.brand{font-size:16px}
- .reviewing :is(.wrap,#view) button,.reviewing select{padding:4px 7px;font-size:13px}
- #title{font-size:13px}#sync{font-size:12px}#answers button{font-size:13px;padding-inline:12px;min-height:44px}
- #answers.beats button{font-size:12px;padding:3px;min-height:42px}
- #answers button b{font-size:17px}
- #answers.beats button:nth-child(n+7){min-height:35px}
- #tools button,#fine button{min-width:35px}#tools select{padding-inline:3px}
- #task{font-size:13px}
-}
-@media(max-height:520px) and (min-width:630px) and (orientation:landscape){
- .reviewing .wrap{min-height:32px;padding-block:0}
- #view{display:grid;grid-template-columns:minmax(0,1fr) 256px;direction:ltr;gap:2px 9px}
- #view>*{direction:rtl}
- #view #seekrow{direction:ltr;grid-row:1;grid-column:1}
- #view #browse{grid-column:2;grid-row:1}
- #viewer{grid-column:1;grid-row:2}
- #actions{grid-column:2;grid-row:2;margin:0;width:100%}
- #view #pass{grid-row:3;grid-column:2}
- #plots{flex-direction:row}
- #plots canvas:not(.overview){height:clamp(145px,calc(100dvh - 219px),290px)}
- #task{font-size:13px}
- #answers{grid-template-columns:repeat(2,1fr)}
- #view button,#view select,.reviewing .wrap button{padding:3px 5px;font-size:12px;min-height:32px}
- #view .row{gap:4px}
- #answers.beats button{min-height:37px}
- #answers button b{font-size:16px}
- #view #info{width:26px}#sync{font-size:11px}
- #view #jumpBtn{padding-inline:2px}
-}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#answers.pauses button[value=miss]{grid-column:1/-1;font-size:13px;min-height:33px;border-style:dashed}
-#saveStatus.guide{background:var(--warn);padding:6px;margin-top:3px;border-radius:4px;text-align:center;font-size:14px}
-#answers.pauses button{direction:rtl}
-</style>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self' https://cdn.jsdelivr.net 'sha256-AGNlMZHb06ZA3vSYP2ARJAUxEZK/kcEFBWBpeUUPncY='; style-src 'unsafe-inline'; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f6f4f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: dark)">
+  <title>ECGLab Case Review</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f4f1; --surface: #ffffff; --line: #e3dfd9; --text: #1c1f24; --muted: #69707a;
+      --paper: #fffdfa; --trace: #16181b; --grid-minor: rgba(214, 69, 65, 0.11); --grid-major: rgba(214, 69, 65, 0.32);
+      --tick: #9aa0a8; --target: rgba(37, 99, 235, 0.10); --target-edge: #2563eb; --window: rgba(37, 99, 235, 0.12);
+      --n: #15803d; --n-bg: rgba(21, 128, 61, 0.07); --s: #b45309; --s-bg: rgba(180, 83, 9, 0.08);
+      --v: #b91c1c; --v-bg: rgba(185, 28, 28, 0.07); --ok: #15803d; --warn: #b45309; --error: #b91c1c;
+      --answered: rgba(37, 99, 235, 0.55);
+      --flag: #7c3aed; --flag-bg: rgba(124, 58, 237, 0.10);   /* doubtful: a colour no answer and no other mark has */
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0f14; --surface: #121821; --line: #243142; --text: #e6e9ee; --muted: #8b95a3;
+        --paper: #0e141b; --trace: #6ee7c8; --grid-minor: rgba(148, 163, 184, 0.09); --grid-major: rgba(148, 163, 184, 0.22);
+        --tick: #64748b; --target: rgba(96, 165, 250, 0.15); --target-edge: #60a5fa; --window: rgba(96, 165, 250, 0.16);
+        --n: #4ade80; --n-bg: rgba(74, 222, 128, 0.09); --s: #fbbf24; --s-bg: rgba(251, 191, 36, 0.09);
+        --v: #f87171; --v-bg: rgba(248, 113, 113, 0.09); --ok: #4ade80; --warn: #fbbf24; --error: #f87171;
+        --answered: rgba(96, 165, 250, 0.6);
+        --flag: #a78bfa; --flag-bg: rgba(167, 139, 250, 0.14);
+        --shadow: none;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; overscroll-behavior: none; }
+    body { background: var(--bg); color: var(--text); font: 14px/1.4 ui-sans-serif, system-ui, -apple-system,
+           "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+    button { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line);
+             border-radius: 10px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+             user-select: none; -webkit-user-select: none; transition: transform 0.08s ease, background-color 0.15s ease; }
+    button:active, button.pressed { transform: scale(0.96); }
+    button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--target-edge);
+                                                                         outline-offset: 2px; }
+    button:disabled { opacity: 0.5; cursor: default; }
+
+    /* The app: progress on top, the strip, the answers within the thumb's reach; beside the strip in landscape */
+    #view { height: 100vh; height: 100dvh; display: grid; grid-template-columns:minmax(0,1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+           grid-template-areas: "top" "viewer" "actions";
+           padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+    /* The top: the beat shown (tap it to go to any beat), the sync, and the queue's bar: drag or tap it to move */
+    .top { grid-area: top; padding: 8px 12px 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+           grid-template-areas: "where sync" "seek seek"; align-items: center; column-gap: 12px; row-gap: 2px; }
+    #jumpBtn { grid-area: where; justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 32px;
+               padding: 0 8px; margin-left: -4px; border-color: transparent; background: transparent; min-width: 0; }
+    #jumpBtn:hover { border-color: var(--line); background: var(--surface); }
+    #jumpBtn .chev { font-size: 10px; color: var(--muted); }
+    #progressText { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+                    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .right { grid-area: sync; display: inline-flex; align-items: center; gap: 8px; justify-self: end; min-width: 0; }
+    .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted);
+            white-space: nowrap; }
+    /* The flagged beats: a count at the top (tap it: the list), and the pass through them in order */
+    #flagsChip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border-radius: 999px;
+                 font-size: 12.5px; font-weight: 600; color: var(--flag); border-color: var(--flag);
+                 background: var(--flag-bg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .flagicon { width: 14px; height: 14px; flex: none; }
+    .flagicon path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+    .flagicon .pennant { fill: currentColor; }
+    #pass { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px;
+               border-radius: 10px; background: var(--flag-bg); color: var(--flag); font-size: 13px; font-weight: 600; }
+    #pass .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                     font-variant-numeric: tabular-nums; }
+    #allCases { height: 30px; padding: 0 12px; font-size: 13px; font-weight: 600; color: var(--flag);
+                border-color: var(--flag); }
+    .top.passing .step { color: var(--flag); }
+    .sync::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .sync.pending::before { background: var(--warn); }
+    .sync.pending { color: var(--warn); }
+    .seekrow { grid-area: seek; display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .step { flex: none; width: 38px; height: 36px; font-size: 22px; line-height: 1; color: var(--muted);
+            display: grid; place-items: center; padding-bottom: 2px; }
+    #seekWrap { --inset: 11px; position: relative; flex: 1; min-width: 0; height: 36px; touch-action: none;
+            cursor: pointer; border-radius: 8px; user-select: none; -webkit-user-select: none; }
+    #seekWrap:focus-visible { outline: 2px solid var(--target-edge); outline-offset: 2px; }
+    #rail { position: absolute; left: var(--inset); top: 50%; width: calc(100% - 2 * var(--inset)); height: 6px;
+               transform: translateY(-50%); border-radius: 3px; }
+    #thumb { position: absolute; top: 50%; left: calc(var(--inset) + (100% - 2 * var(--inset)) * var(--f, 0));
+             width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--target-edge);
+             border: 3px solid var(--surface); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35); pointer-events: none;
+             transition: left 0.18s ease; }
+    #seekWrap.dragging #thumb { transition: none; width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+    #bubble { position: absolute; bottom: calc(100% + 4px); transform: translateX(-50%); z-index: 5;
+              background: var(--text); color: var(--surface); font-size: 13px; font-weight: 600; padding: 5px 11px;
+              border-radius: 8px; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums;
+              box-shadow: 0 2px 10px rgba(15, 23, 42, 0.25); }
+    #bubble.below { bottom: auto; top: calc(100% + 4px); }
+    #bubble .of { font-weight: 400; opacity: 0.75; }
+
+    .viewer { grid-area: viewer; display: flex; flex-direction: column; gap: 6px; padding: 0 10px; min-height: 0;
+              overflow: hidden; }                          /* a short screen with the note open clips the strip */
+    .overview { height: 34px; flex: none; border-radius: 8px; background: var(--surface); border: 1px solid var(--line);
+                touch-action: none; cursor: pointer; }
+    .scope { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--paper);
+             border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden;
+             touch-action: none; cursor: grab; }
+    .scope:active { cursor: grabbing; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .status { font-size: 12.5px; color: var(--muted); min-height: 18px; padding: 0 4px; }
+    .status.error { color: var(--error); }
+
+    .actions { grid-area: actions; display: flex; flex-direction: column; gap: 8px;
+               padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); }
+    .tools { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .tools button { flex: 1 0 auto; height: 36px; padding: 0 10px; font-size: 13px; color: var(--muted);
+                    white-space: nowrap; }
+    .tools button.on { color: var(--target-edge); border-color: var(--target-edge); }
+    .tools .short { display: none; }
+    .primary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .secondary { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 8px; }
+    .answer { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+              border-width: 1.5px; box-shadow: var(--shadow); }
+    .answer .k { font-size: 20px; font-weight: 700; line-height: 1.1; }
+    .answer .w { font-size: 11.5px; color: var(--muted); line-height: 1.2; }
+    .primary .answer { min-height: 66px; }
+    .primary .answer .k { font-size: 24px; }
+    .primary .answer .w { font-size: 12.5px; }
+    .secondary button { min-height: 52px; }
+    .tagged { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .tagged .answer { min-height: 44px; flex-direction: row; gap: 8px; }
+    .tagged .answer .k { font-size: 15px; }
+    .answer[data-answer="N"] { border-color: var(--n); background: var(--n-bg); }
+    .answer[data-answer="S"] { border-color: var(--s); background: var(--s-bg); }
+    .answer[data-answer="V"] { border-color: var(--v); background: var(--v-bg); }
+    .answer[data-answer="N"] .k { color: var(--n); }
+    .answer[data-answer="S"] .k { color: var(--s); }
+    .answer[data-answer="V"] .k { color: var(--v); }
+    .answer.chosen { background: var(--text); border-color: var(--text); }
+    .answer.chosen[data-answer="N"] { background: var(--n); border-color: var(--n); }
+    .answer.chosen[data-answer="S"] { background: var(--s); border-color: var(--s); }
+    .answer.chosen[data-answer="V"] { background: var(--v); border-color: var(--v); }
+    .answer.chosen, .answer.chosen .k, .answer.chosen .w { color: var(--surface) !important; }
+    #historyBtn { font-weight: 600; font-size: 14px; border: 1.5px solid var(--target-edge); color: var(--target-edge); }
+
+    /* The note, under the answers: one quiet row until opened, so a beat without a note is still one tap. Beside it
+       the flag: doubtful, to look at again; it never answers and never moves on */
+    .note { display: flex; flex-direction: column; gap: 6px; }
+    .noterow { display: flex; gap: 8px; min-width: 0; }
+    #noteBtn { flex: 1; min-width: 0; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+               font-size: 13px; color: var(--muted); background: transparent; border-style: dashed; text-align: left; }
+    #flagBtn { flex: none; height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px;
+               font-size: 13px; color: var(--muted); background: transparent; border-style: dashed; white-space: nowrap; }
+    #flagBtn .flagicon .pennant { fill: none; }
+    #flagBtn[aria-pressed="true"] { color: var(--flag); border-color: var(--flag); border-style: solid;
+                                    background: var(--flag-bg); font-weight: 600; }
+    #flagBtn[aria-pressed="true"] .flagicon .pennant { fill: currentColor; }
+    #noteBtn .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #noteBtn.on { color: var(--target-edge); border-color: var(--target-edge); border-style: solid; }
+    #noteBtn .chev { font-size: 11px; transition: transform 0.15s ease; }
+    #noteBtn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+    #note { min-height: 0; height: 64px; resize: none; padding: 8px 10px; }   /* 16 px: iOS does not zoom in */
+    .note .row { display: flex; align-items: center; gap: 8px; }
+    .note .count { flex: 1; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .note .row button { height: 34px; padding: 0 14px; font-size: 13px; }
+    #noteDone { font-weight: 600; color: var(--target-edge); border-color: var(--target-edge); }
+
+    @media (min-width: 640px) {                            /* room for one row: the beat, the bar, the sync */
+      .top { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "where seek sync"; }
+    }
+    @media (orientation: landscape) and (max-height: 540px) {
+      #view { grid-template-columns: minmax(0, 1fr) clamp(190px, 27vw, 260px); grid-template-rows: auto minmax(0, 1fr);
+             grid-template-areas: "top top" "viewer actions"; }
+      .top { padding: 4px 12px 6px; }
+      #jumpBtn { height: 30px; }
+      .step { height: 32px; width: 34px; }
+      #seekWrap { height: 32px; }
+      .viewer { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+      .overview { height: 26px; }
+      .actions { padding: 0 10px calc(6px + env(safe-area-inset-bottom)) 0; gap: 6px; }
+      .actions > :first-child { margin-top: auto; }       /* at the bottom, yet scrollable to the top when it overflows */
+      .tools { gap: 4px; }
+      .tools button { height: 32px; flex: 1 1 0; min-width: 0; padding: 0 2px; }
+      .tools .long { display: none; }
+      .tools .short { display: inline; }
+      .primary { grid-template-columns: 1fr; gap: 6px; }
+      .primary .answer { min-height: 0; flex-direction: row; gap: 8px; height: 46px; }
+      .secondary { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .secondary button { min-height: 44px; }
+      #historyBtn { grid-column: 1 / -1; order: 1; }
+      .actions { overflow-y: auto; }                       /* an open note scrolls the column, never the page */
+      #noteBtn, #flagBtn, .note .row button { height: 32px; }
+      #flagBtn { padding: 0 10px; }
+      #flagText { display: none; }                         /* the icon alone: the note keeps its words */
+    }
+    @media (min-width: 900px) and (min-height: 640px) {
+      .actions, .top { width: 100%; max-width: 920px; margin: 0 auto; }
+      .viewer { padding: 0 24px; }
+    }
+
+    /* Sign-in, the dialogs, the brief confirmation of an answer */
+    #login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+    #login form { width: 100%; max-width: 360px; background: var(--surface); border: 1px solid var(--line);
+                  border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 14px;
+                  box-shadow: var(--shadow); }
+    #login h1 { font-size: 17px; }
+    #login label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
+    input, textarea { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--bg);
+                      border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    textarea { min-height: 96px; resize: vertical; }
+    #login button[type="submit"], dialog .done { height: 46px; font-weight: 600; background: var(--target-edge);
+                                                 border-color: var(--target-edge); color: #fff; }
+    dialog { margin: auto; width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); color: var(--text);
+             background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+    dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+    dialog h2 { font-size: 15px; margin-bottom: 10px; }
+    dialog .row { display: flex; gap: 8px; margin-top: 12px; }
+    dialog .row button { flex: 1; height: 44px; }
+    dialog p, dialog .meta { font-size: 13px; color: var(--muted); margin-top: 10px; }
+    dialog kbd { font: 12px ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line);
+                 border-radius: 4px; padding: 0 4px; }
+    /* Go to a beat: a typed number, the first and last, the first not answered, and every beat with your answer */
+    #jumpDialog { width: min(720px, calc(100% - 24px)); }
+    #jumpDialog[open] { display: flex; flex-direction: column; gap: 10px; height: min(720px, calc(100% - 24px)); }
+    #jumpDialog .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    #jumpDialog h2 { margin: 0; }
+    #jumpDialog h2:focus { outline: none; }
+    #jumpClose { width: 36px; height: 36px; font-size: 16px; color: var(--muted); }
+    .jumpbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .jumpto { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+    .jumpto input { width: 92px; height: 44px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums;
+                    appearance: textfield; -moz-appearance: textfield; }
+    .jumpto input::-webkit-inner-spin-button, .jumpto input::-webkit-outer-spin-button { -webkit-appearance: none;
+                                                                                           margin: 0; }
+    .jumpto .of { color: var(--muted); white-space: nowrap; }
+    .jumpto button { height: 44px; padding: 0 18px; font-weight: 600; background: var(--target-edge);
+                     border-color: var(--target-edge); color: var(--surface); }
+    .quick { display: flex; gap: 6px; flex-wrap: wrap; }
+    .quick button { height: 44px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+    #firstOpen { color: var(--target-edge); border-color: var(--target-edge); font-weight: 600; }
+    #jumpMsg { min-height: 0; }
+    #jumpMsg:empty { display: none; }
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; flex: none; }
+    .filters button { flex: none; height: 32px; padding: 0 11px; border-radius: 999px; font-size: 12.5px;
+                      white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .filters button[aria-pressed="true"] { color: var(--surface); background: var(--text); border-color: var(--text); }
+    .grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 5px; padding: 3px;
+            grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); overscroll-behavior: contain; }
+    .cell { position: relative; height: 44px; border-radius: 8px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; font-variant-numeric: tabular-nums; border-style: dashed; }
+    .cell span { font-size: 11px; color: var(--muted); line-height: 1.15; }
+    .cell b { font-size: 14px; line-height: 1.15; color: var(--muted); font-weight: 700; }
+    .cell.resident, .cell.physician {border-style: solid}
+    .cell.resident {background: var(--s-bg); color: var(--s)}
+    .cell.physician {background: var(--n-bg); color: var(--n)}
+    .cell.flagged::before { content: ""; position: absolute; top: 4px; left: 5px; width: 8px; height: 10px;
+                            background: var(--flag); clip-path: polygon(0 0, 100% 30%, 0 60%); }
+    .cell.here { outline: 2.5px solid var(--target-edge); outline-offset: 1px; }
+    .filters button[data-f="flag"] { color: var(--flag); border-color: var(--flag); }
+    .filters button[data-f="flag"][aria-pressed="true"] { color: var(--surface); background: var(--flag); }
+    #startFlags { color: var(--flag); border-color: var(--flag); font-weight: 600; background: var(--flag-bg); }
+    .legend { font-size: 12px; color: var(--muted); }
+    @media (orientation: landscape) and (max-height: 540px) {
+      #jumpDialog[open] { gap: 8px; padding: 10px 16px; }
+      #jumpClose { width: 32px; height: 32px; }
+      .jumpto input, .jumpto button, .quick button { height: 38px; }
+      .filters button { height: 30px; }
+      .legend { display: none; }
+    }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+               clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+    /* A new beat: the strip slides in from where it comes (later or earlier), the progress pulses, and the answers
+       stay dimmed while a tap would still be ignored (GUARD_MS) or the beat is still loading */
+    .answer { transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.12s ease; }
+    .actions.settling .answer { opacity: 0.45; pointer-events: none; }
+    .scope.arrive-next { animation: arrive-next 0.22s ease-out; }
+    .scope.arrive-back { animation: arrive-back 0.22s ease-out; }
+    #progressText.arrive-next, #progressText.arrive-back { animation: pulse 0.5s ease-out; }
+    @keyframes arrive-next { from { opacity: 0.3; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+    @keyframes arrive-back { from { opacity: 0.3; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+    @keyframes pulse { from { color: var(--target-edge); } to { color: var(--text); } }
+    @media (prefers-reduced-motion: reduce) {
+      button, .answer, button.step { transition: none; }
+      .scope.arrive-next, .scope.arrive-back, #progressText.arrive-next, #progressText.arrive-back { animation: none; }
+    }
+
+    /* Case review keeps the sprint layout and the three existing case workflows. */
+    #status:empty {display:none;}
+    #status:not(:empty) ~ #login {min-height:calc(100dvh - 72px);}
+    body > #logout {display:block; padding:8px 12px; margin:12px auto;}
+    .actions {min-width:0;}
+    #status:not(:empty), #retry { display:block; margin: 14px auto; text-align:center; }
+    #home { width:min(520px, 100%); padding: 24px 16px; margin: 4vh auto; }
+    #home h1 { font-size:17px; }
+    #home .row, .category .row, #calipers, #fine { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    #home .row { justify-content:space-between; }
+    #home button, #retry, #calipers button { min-height:36px; padding:0 12px; font-size:13px; }
+    #home p, #home .hint { color:var(--muted); font-size:13px; margin:8px 0; }
+    #home .roles { margin:14px 0; display:flex; gap:8px; }
+    #home .roles button { flex:1; height:44px; font-weight:600; }
+    .category { border-top:1px solid var(--line); padding:16px 0; }
+    progress { width:100%; height:8px; display:block; accent-color:var(--target-edge); margin:10px 0; }
+    #home [aria-pressed=true], #home .resume, #submit {
+      background:var(--target-edge); border-color:var(--target-edge); color:white; font-weight:600;
+    }
+    #seek { position:absolute; inset:0; opacity:0; height:100%; cursor:pointer; padding:0; margin:0; touch-action:none; }
+    #seekWrap:focus-within { outline:2px solid var(--target-edge); }
+    #plots { flex:1; min-height:0; display:flex; gap:10px; }
+    figure { flex:1; min-height:0; min-width:0; display:flex; flex-direction:column; gap:6px; position:relative; }
+    figcaption { position:absolute; top:6px; left:6px; font-size:12px; font-weight:700; pointer-events:none;
+                 color:var(--target-edge); padding:1px 4px; background:var(--surface); border-radius:4px; }
+    .scope canvas { min-height:0; flex:1; }
+    .scope, .overview { user-select:none; -webkit-user-select:none; }
+    #stripStatus { display:flex; gap:8px; align-items:center; flex:none; }
+    #previous, #task { overflow-wrap:anywhere; }
+    #previous { white-space:pre-wrap; max-height:3.1em; overflow:auto; }
+    #back { margin-left:auto; color:var(--target-edge); flex:none; padding:0 5px; background:transparent; border:none; }
+    #calipers { justify-content:center; color:var(--warn); font-variant-numeric:tabular-nums; }
+    #calipers button { min-height:32px; color:var(--text); }
+    #answers { min-width:0; border:none; display:flex; flex-direction:column; gap:8px; }
+    #answers:disabled { opacity:.55; }
+    .choices { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+    .choices .answer { min-height:48px; font-weight:600; padding:4px; }
+    .choices .answer[value=miss] { grid-column:1/-1; min-height:34px; font-size:13px; }
+    #answers:not(.beats) ~ .note #historyBtn { padding:0 12px; }
+    #saveStatus { font-size:13px; text-align:center; color:var(--error); }
+    #saveStatus:empty { display:none; }
+    #saveStatus.guide { color:var(--warn); }
+    #submit { min-height:40px; }
+    #submit:disabled { color:var(--muted); background:var(--surface); border-color:var(--line); opacity:1; }
+    .sync.busy::before, .status.busy::before { display:inline-block; content:""; width:10px; height:10px;
+        border:2px solid var(--line); border-top-color:var(--target-edge); border-radius:50%; background:transparent;
+        animation:rotate .8s linear infinite; }
+    @keyframes rotate { to { transform:rotate(360deg); } }
+    @media (prefers-reduced-motion:reduce) { .sync.busy::before,.status.busy::before {animation:none;} }
+    @media (max-width:639px) {
+      #plots.pair { flex-direction:column; }
+      .pair .overview { height:22px; }
+      #calipers, #fine { gap:4px; }
+      #calipers button { padding:0 8px; }
+    }
+    @media (max-width:370px) {
+      .top,.right { column-gap:4px; }
+      #progressText { font-size:13px; }
+      .primary .answer .w { font-size:11px; }
+      .tools button { padding:0 7px; }
+    }
+    @media (orientation:portrait) and (max-height:710px) {
+      .actions, #answers { gap:5px; }
+      .primary .answer { min-height:50px; }
+      .secondary button, .tagged .answer, .choices .answer { min-height:38px; }
+      #view { min-height:550px; }
+    }
+    @media (orientation:landscape) and (max-height:540px) {
+      #answers { gap:6px; }
+      .choices { grid-template-columns:1fr; gap:5px; }
+      .choices .answer { min-height:34px; font-size:12px; }
+      #answers:not(.beats) ~ .note #historyBtn { padding:0 5px; font-size:12px; }
+      #calipers, #fine { gap:4px; }
+      #calipers button { padding:0 8px; }
+    }
+  </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"
  integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
 </head>
 <body>
-<header><div class="wrap row between">
- <span class="brand" dir="ltr"><svg width="35" height="24" viewBox="0 0 35 24" aria-hidden="true"><path d="M1 13H9L13 3L18 21L22 9L25 13H34" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg>ECGLab</span>
- <h2 id="title" hidden></h2>
- <div class="row"><button id="back" hidden>فهرست بازخوانی</button><button id="logout" hidden>خروج</button></div>
-</div></header>
-<main>
- <noscript>برای بازخوانی نوار، جاوااسکریپت مرورگر را فعال کنید.</noscript>
- <div id="status" role="status" aria-live="polite"></div><button hidden id="retry">تلاش دوباره</button>
- <form id="login" class="login" hidden>
-  <h1>بازخوانی نوار قلب</h1><p class="hint">با حساب قبلی بازبینی ضربان‌ها وارد شوید.</p>
-  <label>ایمیل<input type="email" autocomplete="username" dir="ltr" id="email" required></label>
-  <label>رمز عبور<input type="password" autocomplete="current-password" dir="ltr" id="password" required></label>
-  <button class="primary" id="enter">ورود به بازخوانی</button>
- </form>
- <section id="home" hidden>
-  <h1>بازخوانی نوار قلب</h1>
-  <p>نقش خود را در این نوبت انتخاب کنید.</p>
-  <div class="row"><button id="resident">رزیدنت · نظر اولیه</button><button id="physician">پزشک · نظر نهایی</button></div>
-  <div id="batches"></div>
-  <small>نقش را کاربر انتخاب می‌کند. در حساب مشترک، هویت فرد جداگانه بررسی نمی‌شود. اطلاعات بیمار را در یادداشت ننویسید.</small>
- </section>
- <section id="view" hidden>
-  <div class="row between" id="browse">
-   <button id="jumpBtn" aria-haspopup="dialog" aria-keyshortcuts="G"><b id="number"></b> <span id="percent"></span> ▾</button>
-   <div class="row"><span id="sync" role="status"></span>
-    <button id="flagsChip" aria-label="مرور موارد نشان‌دار"><svg class="flag"><use href="#pennant"/></svg><span id="flagCount"></span></button>
-    <button id="info" aria-label="راهنما و میان‌برها" aria-haspopup="dialog">؟</button>
-   </div>
+
+  <noscript>Enable JavaScript to review the strips.</noscript>
+  <div id="status" role="status" aria-live="polite"></div>
+  <button id="retry" hidden>Retry</button>
+  <section id="home" hidden>
+    <div class="row" id="homeHeader"><h1>ECGLab case review</h1><button id="logout">Sign out</button></div>
+    <p>Choose your role to continue.</p>
+    <div class="roles"><button id="resident">Resident</button><button id="physician">Physician</button></div>
+    <div id="batches"></div>
+    <p>Roles are self-selected on this shared account. Keep patient details out of notes.</p>
+  </section>
+  <section id="login" hidden>
+    <form id="loginForm">
+      <h1>ECGLab case review</h1>
+      <label>Email <input id="email" type="email" autocomplete="username" required></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" id="enter">Sign in</button>
+    </form>
+  </section>
+
+  <div id="view" hidden>
+    <header class="top">
+      <button id="jumpBtn" type="button" aria-haspopup="dialog" aria-keyshortcuts="G"><span
+              id="progressText"></span><span class="chev" aria-hidden="true">▾</span></button>
+      <div class="right">
+        <button id="flagsChip" type="button" aria-label="Review flagged cases" aria-haspopup="dialog"><svg class="flagicon" viewBox="0 0 24 24"
+                aria-hidden="true"><path d="M5 21V3.5"/><path class="pennant" d="M5 4h12l-3 4.5 3 4.5H5z"/></svg><span
+                id="flagCount">0</span></button>
+        <span class="sync" id="sync" role="status"></span>
+      </div>
+      <div class="seekrow">
+        <button class="step" id="prev" type="button" title="Previous case (←)" aria-label="Previous case"
+                aria-keyshortcuts="ArrowLeft">‹</button>
+
+        <div id="seekWrap" title="Drag or tap to go to a case">
+          <canvas id="rail" aria-hidden="true"></canvas>
+          <input type="range" min="1" step="1" id="seek" aria-label="Case in the queue">
+          <div id="thumb" aria-hidden="true"></div><output id="bubble" class="below" hidden></output>
+        </div>
+        <button class="step" id="skip" type="button" title="Next case (→)" aria-label="Next case"
+                aria-keyshortcuts="ArrowRight">›</button>
+      </div>
+    </header>
+
+    <main class="viewer">
+      <div id="pass" role="status" hidden><svg class="flagicon" viewBox="0 0 24 24" aria-hidden="true"><path
+           d="M5 21V3.5"/><path class="pennant" d="M5 4h12l-3 4.5 3 4.5H5z"/></svg><span class="text"
+           id="passText">Flagged cases</span><button id="allCases" type="button" title="Back to every case">Done</button></div>
+
+      <div id="plots">
+        <figure>
+          <canvas class="overview" id="overviewA" aria-label="Whole strip A"></canvas>
+          <figcaption id="caption" hidden>A</figcaption>
+          <div class="scope"><canvas id="waveA" aria-label="ECG strip A"></canvas></div>
+        </figure>
+        <figure id="second" hidden>
+          <canvas class="overview" id="overviewB" aria-label="Whole strip B"></canvas>
+          <figcaption>B</figcaption>
+          <div class="scope"><canvas id="waveB" aria-label="ECG strip B"></canvas></div>
+        </figure>
+      </div>
+      <div class="status" id="stripStatus">
+        <div aria-live="polite"><span id="task"></span><div id="previous" dir="auto" hidden></div></div>
+        <button id="back" title="Return to the case list">Cases</button>
+      </div>
+    </main>
+
+    <footer class="actions">
+      <div class="tools" id="tools">
+        <button id="wide" title="The whole strip (Z)" aria-keyshortcuts="Z">30 s</button>
+        <button id="centre" title="Centre (C)" aria-label="Centre" aria-keyshortcuts="C"><span
+                class="long">Centre</span><span class="short">◎</span></button>
+        <button id="gainDown" title="Gain down (−)" aria-label="Gain down" aria-keyshortcuts="-"><span
+                class="long">Gain </span>−</button>
+        <button id="gainUp" title="Gain up (+)" aria-label="Gain up" aria-keyshortcuts="+"><span
+                class="long">Gain </span>+</button>
+        <button id="info" title="Answers and keyboard shortcuts" aria-label="Help">ⓘ</button>
+      </div>
+
+      <div id="calipers" hidden>
+        <output id="reading" aria-live="polite"></output>
+        <div id="fine">
+          <button id="pin" title="Switch the selected peak"></button>
+          <button id="earlier" aria-label="One sample earlier">←</button>
+          <button id="later" aria-label="One sample later">→</button>
+          <button id="clear">Clear</button>
+        </div>
+      </div>
+      <fieldset id="answers" aria-label="Answers"></fieldset>
+      <div class="note">
+        <div class="noterow">
+          <button id="historyBtn" title="Back to the previous case (Backspace)" aria-keyshortcuts="Backspace">← Back</button>
+          <button id="noteBtn" aria-expanded="false" aria-controls="notePanel" aria-keyshortcuts="/"
+                  title="An optional note on this case, saved with its answer (/)"><span aria-hidden="true">✎</span><span
+                  class="text" id="noteText">Add a note (optional)</span><span class="chev" aria-hidden="true">▾</span></button>
+          <button id="flagBtn" type="button" aria-pressed="false" aria-keyshortcuts="D" aria-label="Flag as doubtful"
+                  title="Flag this case as doubtful, to look at again when you have finished (D). It does not answer."><svg
+                  class="flagicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3.5"/><path class="pennant"
+                  d="M5 4h12l-3 4.5 3 4.5H5z"/></svg><span id="flagText">Flag</span></button>
+        </div>
+        <div id="notePanel" hidden>
+          <textarea id="note" dir="auto" maxlength="500" aria-label="Note on this case"
+                    placeholder="Saved with your answer to this case"></textarea>
+          <div class="row"><span class="count" id="noteCount" aria-hidden="true"></span><button type="button"
+               id="noteClear">Clear</button><button type="button" id="noteDone">Done</button></div>
+        </div>
+      </div>
+
+      <div id="saveStatus" role="status"></div>
+      <button id="submit">Save and next</button>
+    </footer>
   </div>
-  <div class="row" id="seekrow" dir="ltr">
-   <button id="prev" title="مورد قبلی" aria-label="قبلی">‹</button>
-   <div id="seekWrap"><canvas id="rail" aria-hidden="true"></canvas>
-    <input type="range" min="1" step="1" id="seek" aria-label="شمارهٔ مورد"><output id="bubble" hidden></output>
-   </div>
-   <button id="skip" title="بعدی بدون ثبت" aria-label="بعدی بدون ثبت">›</button>
-  </div>
-  <div id="pass" hidden class="row between"><span id="passText"></span><button id="allCases">همهٔ موارد</button></div>
-  <div id="viewer">
-   <div id="task" class="hint"></div>
-   <div id="plots">
-    <figure><figcaption id="caption" hidden>A</figcaption><canvas class="overview" id="overviewA" aria-label="نمای کلی نوار اول"></canvas><canvas id="waveA" aria-label="نوار اول"></canvas></figure>
-    <figure id="second" hidden><figcaption>B</figcaption><canvas class="overview" id="overviewB" aria-label="نمای کلی نوار دوم"></canvas><canvas id="waveB" aria-label="نوار دوم"></canvas></figure>
-   </div>
-   <div id="tools" class="row between">
-    <div class="row" dir="ltr">
-     <button id="wide" title="نمای کامل یا بازگشت به نمای نزدیک (Z)">۳۰ ث</button>
-     <button id="centre" title="بازگشت به مرکز (C)">مرکز</button>
-     <select id="span" dir="rtl" aria-label="بازهٔ نمایش"><option value="2">۲ ث</option><option value="4">۴ ث</option><option value="6">۶ ث</option><option value="10">۱۰ ث</option><option value="20">۲۰ ث</option><option value="30">۳۰ ث</option><option value="custom" hidden></option></select>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">Case review</h2>
+    <p id="instructions"></p>
+    <p>Drag to move, pinch or scroll to zoom, double-tap to centre. The blue marker is the point to review.
+       The grid uses 0.2 s by 0.5 mV squares. Fine lines are 0.04 s by 0.1 mV. The signal is filtered at 128 samples/s.
+       A ↕ marks a clipped trace. Reduce gain to see more.</p>
+    <p>Tap two peaks to measure their separation. Tap Peak to switch between them and use the arrows to adjust by one sample.
+       Only interval reviews save measurements.</p>
+    <p>Add a note before answering. A resident’s first tap on an unanswered beat saves and moves on.
+       Final physician opinions always need confirmation. Wait for save confirmation before leaving.</p>
+    <p>Tap the number at the top to jump. Flag marks a case on this device for your role. Use a note to tell the other reviewer.</p>
+    <p><kbd>←</kbd> <kbd>→</kbd> previous and next, <kbd>Backspace</kbd> back, <kbd>G</kbd> go to,
+       <kbd>Home</kbd> <kbd>End</kbd> first and last, <kbd>Page Up</kbd> <kbd>Page Down</kbd> ten cases,
+       <kbd>D</kbd> flag, <kbd>C</kbd> centre, <kbd>Z</kbd> 30 s, <kbd>−</kbd> <kbd>+</kbd> gain,
+       <kbd>/</kbd> note, <kbd>Enter</kbd> save.</p>
+    <div class="row"><button id="closeHelp" class="done">Done</button></div>
+  </dialog>
+  <dialog id="jumpDialog" aria-labelledby="jumpTitle">
+    <div class="head"><h2 id="jumpTitle">Go to a case</h2>
+      <button id="jumpClose" aria-label="Close" title="Close (Esc)">✕</button></div>
+    <div class="jumpbar">
+      <form class="jumpto" id="jumpForm">
+        <label for="position" id="unit">Case</label>
+        <input id="position" type="text" inputmode="numeric" maxlength="5" enterkeyhint="go" autocomplete="off">
+        <span class="of" id="total"></span><button id="jump">Go</button>
+      </form>
+      <div class="quick">
+        <button id="first">First</button><button id="firstOpen">First not answered</button>
+        <button id="last">Last</button><button id="startFlags">Review flagged</button>
+      </div>
     </div>
-    <div class="row" dir="ltr">
-     <button id="gainDown" aria-label="کاهش دامنه">−</button>
-     <select id="gain" aria-label="دامنه"><option value="0.01">×0.01</option><option value="0.1">×0.1</option><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="1.25">×1.25</option><option value="1.5">×1.5</option><option value="2">×2</option><option value="3">×3</option><option value="4">×4</option></select>
-     <button id="gainUp" aria-label="افزایش دامنه">+</button>
-    </div>
-   </div>
-   <div class="row between" id="calipers">
-    <output dir="ltr" id="reading" aria-live="polite"></output>
-    <div class="row" dir="ltr" id="fine" hidden>
-     <button id="pin" title="انتخاب قله برای تنظیم"></button>
-     <button id="earlier" aria-label="یک نمونه زودتر">←</button>
-     <button id="later" aria-label="یک نمونه دیرتر">→</button>
-     <button id="clear">پاک کردن</button>
-    </div>
-   </div>
-  </div>
-  <div id="actions">
-   <div id="previous" hidden></div>
-   <fieldset id="answers" aria-label="انتخاب نظر"></fieldset>
-   <div class="row" id="noterow">
-    <button id="historyBtn" aria-label="بازگشت به مورد قبلی" title="بازگشت (Backspace)">بازگشت</button>
-    <button id="noteBtn" aria-expanded="false" aria-controls="notePanel">یادداشت</button>
-    <button id="flagBtn" aria-pressed="false" title="نشان‌گذاری روی همین مرورگر (D)"><svg class="flag"><use href="#pennant"/></svg><span id="flagText">نشان</span></button>
-   </div>
-   <div id="notePanel" hidden>
-    <textarea id="note" rows="2" maxlength="500" aria-label="یادداشت" placeholder="بدون اطلاعات هویتی بیمار"></textarea>
-    <div class="row between"><small id="noteCount"></small><button id="noteDone">بستن یادداشت</button></div>
-   </div>
-   <label id="quickLabel" hidden><input type="checkbox" id="quick"> با انتخاب برچسب، نظر اولیه ثبت شود</label>
-   <div id="saveStatus" role="status"></div>
-   <button id="submit" class="primary">ثبت و بعدی</button>
-  </div>
- </section>
- <dialog id="jumpDialog" aria-labelledby="jumpTitle">
-  <div class="row between"><h2 id="jumpTitle">رفتن به مورد</h2><button id="jumpClose">بستن</button></div>
-  <form id="jumpForm" class="row">
-   <input id="position" type="text" inputmode="numeric" maxlength="5" aria-label="شمارهٔ مورد">
-   <span id="total"></span><button id="jump" class="primary">برو</button>
-   <button type="button" id="firstOpen">اولین ناتمام</button>
-  </form>
-  <div id="jumpMsg" role="status"></div>
-  <div id="filters" class="row"></div>
-  <button id="startFlags" class="secondary">مرور نشان‌دارها</button>
-  <small>نشان‌ها فقط در همین مرورگر و برای نقش انتخاب‌شده می‌مانند.</small>
-  <div id="grid" dir="ltr"></div>
- </dialog>
- <dialog id="help" aria-labelledby="helpTitle">
-  <div class="row between"><h2 id="helpTitle">راهنمای بازخوانی</h2><button id="closeHelp">بستن</button></div>
-  <p>خط آبی مرکز بررسی است. نوار کوچک بالای هر نمودار کل بازه را نشان می‌دهد. با کشیدن نوار حرکت کنید، با دو انگشت یا چرخ ماوس زوم کنید و برای بازگشت به مرکز دو بار روی یک نقطه بزنید.</p>
-  <p>برای اندازه‌گیری فاصله، دو قله را روی یک نوار انتخاب کنید. خط نارنجی را با دکمه‌های پیکان تنظیم کنید. هر گام یک نمونه (حدود ۷٫۸ میلی‌ثانیه) است. فقط اندازه‌گیری بخش فاصله‌های طولانی همراه نظر ارسال می‌شود.</p>
-  <p>نوارها فیلتر شده‌اند و نرخ نمونه‌برداری ۱۲۸ هرتز است. هر خانهٔ بزرگ افقی ۲۰۰ میلی‌ثانیه و ارتفاع خط کنار هر لید ۰٫۵ میلی‌ولت است. علامت ↕ یعنی بخشی از موج از قاب بیرون زده است. اگر نوار خوانا نیست، «نامشخص» را انتخاب کنید.</p>
-  <p>در بررسی فاصله‌ها، نبود یا حضور موج P را در محل ضربان مورد انتظار بررسی کنید. اگر قابل تشخیص نیست «نامشخص» را بزنید. برای دو حالت بدون QRS، هر دو قلهٔ مرزی را مشخص کنید. اگر بین آن‌ها QRS می‌بینید، گزینهٔ جداگانهٔ زیر چهار پاسخ را بزنید.</p>
-  <p>در بازخوانی ضربان، گزینهٔ طبیعی در AF با برچسب N و نشان <bdi>#af</bdi> ثبت می‌شود. در حالت ثبت سریع رزیدنت، انتخاب برچسب روی ضربان بی‌پاسخ، نظر اولیه را ثبت می‌کند. ثبت نظر نهایی پزشک همیشه تأیید می‌خواهد.</p>
-  <p>پرچم بنفش برای مرور شخصی در این مرورگر است. برای انتقال ابهام به پزشک، توضیح را همراه نظر اولیه ثبت کنید. اگر اتصال قطع شد، تا تأیید ثبت صفحه را نبندید.</p>
-  <div class="keys">
-   <kbd>← →</kbd> قبلی و بعدی <kbd>Backspace</kbd> بازگشت
-   <kbd>G</kbd> فهرست شماره‌ها <kbd>D</kbd> نشان‌گذاری
-   <kbd>C / Z</kbd> مرکز / نمای کامل <kbd>− +</kbd> دامنه
-   <kbd>/</kbd> یادداشت <kbd>Enter</kbd> ثبت نظر
-   <kbd>N S V F Q X</kbd> انتخاب برچسب ضربان
-   <kbd>A / I</kbd> هدایت نابجا / طبیعی در AF
-   <kbd>1 … 4</kbd> انتخاب به ترتیب نمایش گزینه‌ها
-  </div>
- </dialog>
- <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="pennant" viewBox="0 0 24 24"><path d="M5 21V3.5M5 4h13l-3 5 3 5H5Z"/></symbol></svg>
-</main>
+    <div class="status error" id="jumpMsg" role="status"></div>
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="grid"></div>
+    <p class="legend">Flags are private to this role and browser.</p>
+  </dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const groups={
- pauses:{title:'فاصله‌های طولانی',task:'بین دو قله، موج P و QRS را بررسی کنید.',options:{
-   uncertain:'نامشخص',pAbsent:'نبود P و نبود QRS',pPresent:'وجود P و نبود QRS',noise:'آرتیفکت',miss:'QRS داخل فاصله دیده می‌شود'}},
- beats:{title:'بازخوانی ضربان',task:'ضربان روی خط آبی را بررسی کنید.',options:{N:'طبیعی',S:'فوق‌بطنی',V:'بطنی',F:'ترکیبی',Q:'نامشخص',X:'بدون ضربان',aberrant:'هدایت نابجا',af:'طبیعی در AF'}},
- morphology:{title:'مقایسهٔ شکل موج',task:'شکل ضربان مرکزی دو نوار را مقایسه کنید.',options:{same:'هر دو V با شکل مشابه',different:'هر دو V با شکل متفاوت',other:'حداقل یکی V نیست',uncertain:'نامشخص'}}
+ pauses:{title:'Long intervals',unit:'Interval',task:'Check for P waves and QRS complexes at the expected beat.',
+  help:'Choose Uncertain if P activity cannot be assessed. For either answer without a QRS, mark the two bounding peaks. Use the separate button if a QRS is visible between them. Keys 1–4 select the first four options.',
+  options:{uncertain:'Uncertain',pAbsent:'No P wave, no QRS',pPresent:'P wave present, no QRS',noise:'Artifact',miss:'QRS visible within the interval'}},
+ beats:{title:'Beat review',unit:'Beat',task:'',
+  help:'N Normal, S Supraventricular, V Ventricular, F Fusion, Q Unclassifiable, X Not a beat. A selects Aberrant PAC. I selects Normal in AF. Use the corresponding letter key to answer.',
+  options:{N:'Normal',S:'Supraventricular',V:'Ventricular',F:'Fusion',Q:'Unclassifiable',X:'Not a beat',aberrant:'Aberrant PAC',af:'Normal in AF'}},
+ morphology:{title:'Morphology pairs',unit:'Pair',task:'Compare the two marked beats.',
+  help:'Use keys 1–4 to select the best description of the two marked beats.',
+  options:{same:'Both V, same shape',different:'Both V, different shapes',other:'At least one is not V',uncertain:'Uncertain'}}
 };
-const fa=n=>n.toLocaleString('fa-IR',{useGrouping:false});
-const stageName=s=>s==='physician'?'پزشک':'رزیدنت';
+const stageName=s=>s==='physician'?'Physician':'Resident';
 let sb,uid,batch,stage,kind,pos,clips,taps=[],rating='',dirty=false,saving=false,attempt=null,version=0;
 let counts={},latest={},pendingOnly=false;
 const key=(k,i)=>k+'/'+i;
 function status(message='',type=''){
- $('status').className=type;$('status').textContent=message;$('retry').hidden=type!=='error';
+ if(type==='error'&&uid)$('retry').after($('logout'));
+ else $('homeHeader').append($('logout'));
+ $('status').className='status '+type;$('status').textContent=message;$('retry').hidden=type!=='error';
 }
 function reset(){
- ++version;document.body.classList.remove('reviewing');$('title').hidden=true;
+ ++version;
  for(const clear of clearGestures)clear();
  $('view').querySelectorAll('canvas').forEach(c=>c.width=1);
  clips=null;dirty=false;rating='';taps=[];attempt=null;
- $('bubble').hidden=true;$('answers').replaceChildren();$('reading').textContent='';$('note').value='';$('previous').textContent='';$('saveStatus').textContent='';
+ $('bubble').hidden=true;$('noteBtn').before($('historyBtn'));$('answers').replaceChildren();$('reading').textContent='';$('note').value='';$('previous').textContent='';$('saveStatus').textContent='';
  $('view').hidden=$('home').hidden=$('back').hidden=true;
 }
-function leave(){return !saving&&(!dirty||confirm('تغییر ثبت‌نشده دارید. بدون ذخیره خارج می‌شوید؟'))}
+function leave(){return !saving&&(!dirty||confirm('Discard your unsaved changes?'))}
 function check(result){if(result.error)throw result.error;return result.data}
 async function load(keepRole=null){
- stripCache.clear();trail.length=0;$('quick').checked=false;
+ stripCache.clear();trail.length=0;
  reset();const ticket=version;stage=null;uid=null;counts={};latest={};
  $('logout').hidden=$('login').hidden=true;
- status('در حال بررسی دسترسی…','busy');
+ status('Checking access…','busy');
  try{
   const {data:{session}}=await sb.auth.getSession();
   if(!session){status();$('login').hidden=false;return}
@@ -315,7 +562,7 @@ async function load(keepRole=null){
   uid=user.id;$('logout').hidden=false;
   const batches=check(await sb.from('case_batches').select('batch').eq('assigned_to',uid).eq('ready',true));
   if(ticket!==version)return;
-  if(batches.length!==1){status('مجموعهٔ فعالی برای این حساب پیدا نشد. با مسئول مطالعه تماس بگیرید.','error');return}
+  if(batches.length!==1){status('No active case set is assigned to this account.','error');return}
   batch=batches[0].batch;
   const index=check(await sb.from('case_strips').select('kind,position').eq('batch',batch));
   if(ticket!==version)return;
@@ -331,7 +578,7 @@ async function load(keepRole=null){
   }
   stage=keepRole;status();$('home').hidden=false;list();
  }catch(error){
-  if(ticket===version)status(error?.code==='PGRST205'?'صف بازخوانی هنوز فعال نشده است.':'دریافت مجموعه ممکن نشد. اتصال و دسترسی حساب را بررسی کنید.','error');
+  if(ticket===version)status(error?.code==='PGRST205'?'The review queue is not available yet.':'Could not load the case list. Check your connection and access.','error');
  }
 }
 function done(k,i){
@@ -358,18 +605,18 @@ function list(){
  for(const [k,g] of Object.entries(groups)){
   const rows=progress(k),final=rows.filter(r=>r.stage==='physician').length,waiting=rows.length-final;
   const section=document.createElement('section');section.className='category';
-  const name=document.createElement('strong');name.textContent=g.title+' · '+fa(counts[k])+' مورد';
+  const name=document.createElement('strong');name.textContent=g.title+' · '+counts[k];
   const info=document.createElement('div');info.className='hint';
-  info.textContent=fa(counts[k]-rows.length)+' بدون پاسخ  ·  '+fa(waiting)+' در انتظار پزشک  ·  '+fa(final)+' نهایی';
+  info.textContent=(counts[k]-rows.length)+' unanswered · '+waiting+' awaiting physician review · '+final+' final';
   const bar=document.createElement('progress');bar.max=counts[k];bar.value=stage==='resident'?rows.length:final;bar.setAttribute('aria-label',g.title);
   const links=document.createElement('div');links.className='row';
   const action=(title,mode)=>{
-   const b=document.createElement('button');b.textContent=title;b.className=mode==='pending'?'primary':'secondary';
+   const b=document.createElement('button');b.textContent=title;b.className=mode==='pending'||(mode==='all'&&!(stage==='physician'&&waiting))?'resume':'';
    b.onclick=()=>startGroup(k,mode);links.append(b);
   };
-  if(stage==='physician'&&waiting)action('بررسی نظر رزیدنت','pending');
-  if(stage)action((stage==='physician'?final:rows.length)===counts[k]?'مرور پاسخ‌ها':'ادامهٔ بازخوانی','all');
-  if(stage&&flagsFor(k).size)action('نشان‌دارها · '+fa(flagsFor(k).size),'flag');
+  if(stage==='physician'&&waiting)action('Review resident answers','pending');
+  if(stage)action((stage==='physician'?final:rows.length)===counts[k]?'Review answers':'Continue','all');
+  if(stage&&flagsFor(k).size)action('Flagged · '+String(flagsFor(k).size),'flag');
   section.append(name,info,bar,links);box.append(section);
  }
 }
@@ -387,7 +634,7 @@ function toggleFlag(){
  if(!clips||saving)return;
  if(flags.has(pos))flags.delete(pos);else flags.add(pos);
  try{localStorage.setItem(flagKey(kind),JSON.stringify([...flags]))}
- catch{$('saveStatus').textContent='مرورگر اجازهٔ ذخیرهٔ نشان را نداد. نشان‌ها موقت هستند.'}
+ catch{$('saveStatus').textContent='This browser could not save flags. They will last only until reload.'}
  if(!flags.size)flagPass=false;
  drawNav();
 }
@@ -417,35 +664,33 @@ function goBack(){
 }
 function drawNav(){
  const n=counts[kind], completed=progress(kind).filter(r=>stage==='resident'||r.stage==='physician').length;
- $('number').textContent=fa(pos)+' از '+fa(n);
- $('percent').textContent=fa(Math.floor(completed*1000/n)/10)+'٪';
- $('jumpBtn').title=fa(completed)+' مورد تکمیل شده';
- $('position').value=pos;$('total').textContent='از '+fa(n);
- $('flagCount').textContent=fa(flags.size);$('flagBtn').setAttribute('aria-pressed',String(flags.has(pos)));
- $('flagText').textContent=flags.has(pos)?'نشان‌دار':'نشان';
+ const unit=groups[kind].unit;
+ $('progressText').textContent=unit+' '+pos+' of '+n+' • '+(100*completed/n).toFixed(1)+'%';
+ $('jumpBtn').title=completed+' of '+n+' answered. Go to '+(kind==='pauses'?'an ':'a ')+unit.toLowerCase()+' (G)';
+ $('jumpTitle').textContent='Go to '+(kind==='pauses'?'an ':'a ')+unit.toLowerCase();
+ $('unit').textContent=unit;
+ $('position').value=pos;$('total').textContent='of '+n;
+ $('flagCount').textContent=String(flags.size);$('flagBtn').setAttribute('aria-pressed',String(flags.has(pos)));
+ $('flagText').textContent=flags.has(pos)?'Flagged':'Flag';
  $('prev').disabled=!neighbor(-1);$('skip').disabled=!neighbor(1);
  $('historyBtn').disabled=!trail.length&&$('prev').disabled;
  $('pass').hidden=!pendingOnly&&!flagPass;
- $('passText').textContent=(flagPass?'مرور نشان‌دارها':'بررسی نظر رزیدنت')+' · '+fa(passIndices().length);
+ $('passText').textContent=(flagPass?'Flagged cases':'Review resident answers')+' · '+String(passIndices().length);
  $('seek').max=n;$('seek').value=pos;
  drawRail(pos);
 }
 function drawRail(mark){
- const c=$('rail'),g=c.getContext('2d'),n=counts[kind],w=c.clientWidth,h=c.clientHeight;
- const d=Math.min(devicePixelRatio,3);c.width=w*d;c.height=h*d;g.scale(d,d);
- const colors={resident:color('orange'),physician:color('green'),flag:color('violet'),empty:color('line')};
+ const {g,w,h}=canvasSize($('rail')),n=counts[kind];
  for(let i=1;i<=n;i++){
-  const stage=latest[key(kind,i)]?.stage;
-  g.fillStyle=flags.has(i)?colors.flag:colors[stage||'empty'];
-  g.fillRect((i-1)*w/n,h/2-3,Math.max(1,w/n-.4),6);
+  g.fillStyle=color(flags.has(i)?'flag':done(kind,i)?'answered':latest[key(kind,i)]?'s':'line');
+  g.fillRect((i-1)*w/n,0,Math.max(1,w/n-.4),h);
  }
- const x=clamp((mark-.5)*w/n,7,w-7);
- g.beginPath();g.arc(x,h/2,6,0,Math.PI*2);g.fillStyle=color('blue');g.fill();
- g.lineWidth=2;g.strokeStyle=color('paper');g.stroke();
+ $('seekWrap').style.setProperty('--f',(mark-.5)/n);
+ $('seek').setAttribute('aria-valuetext',groups[kind].unit+' '+mark+' of '+n);
 }
 $('seek').oninput=e=>{
  const i=+e.target.value;drawRail(i);
- $('bubble').textContent=fa(i);$('bubble').hidden=false;
+ $('bubble').textContent=String(i);$('bubble').hidden=false;
  $('bubble').style.left=clamp(100*(i-.5)/counts[kind],8,92)+'%';
 };
 $('seek').onchange=e=>{
@@ -453,24 +698,24 @@ $('seek').onchange=e=>{
 };
 $('seek').onpointercancel=()=>{$('bubble').hidden=true;drawNav()};
 function renderGrid(){
- const names={all:'همه',open:'بدون پاسخ',resident:'نظر اولیه',physician:'نظر نهایی',flag:'نشان‌دار'};
+ const names={all:'All',open:'Unanswered',resident:'Resident',physician:'Physician',flag:'Flagged'};
  const grid=$('grid');grid.replaceChildren();$('filters').replaceChildren();
  const totals={all:counts[kind],open:0,resident:0,physician:0,flag:flags.size};
  for(let i=1;i<=counts[kind];i++){
   const r=latest[key(kind,i)], state=r?.stage||'open';totals[state]++;
   if(!(filter==='all'||filter===state||(filter==='flag'&&flags.has(i))))continue;
-  const b=document.createElement('button');b.textContent=fa(i);b.className=state;
-  b.dataset.flag=flags.has(i);b.setAttribute('aria-current',String(i===pos));
-  b.title=names[state]+(flags.has(i)?' · نشان‌دار':'');
-  b.setAttribute('aria-label',fa(i)+' '+b.title);
+  const b=document.createElement('button');b.textContent=String(i);b.className='cell '+state;b.classList.toggle('here',i===pos);b.classList.toggle('flagged',flags.has(i));
+  b.setAttribute('aria-current',String(i===pos));
+  b.title=names[state]+(flags.has(i)?' · Flagged':'');
+  b.setAttribute('aria-label',String(i)+' '+b.title);
   b.onclick=()=>jumpTo(i,filter==='flag'?'flag':filter==='resident'&&stage==='physician'?'pending':'all');grid.append(b);
  }
  for(const [id,label] of Object.entries(names)){
-  const b=document.createElement('button');b.textContent=label+' '+fa(totals[id]);
+  const b=document.createElement('button');b.dataset.f=id;b.textContent=label+' '+String(totals[id]);
   b.setAttribute('aria-pressed',String(filter===id));b.onclick=()=>{filter=id;renderGrid()};$('filters').append(b);
  }
  $('startFlags').hidden=!flags.size;
- if(!grid.children.length)grid.textContent='موردی پیدا نشد.';
+ if(!grid.children.length)grid.textContent='No cases found.';
  grid.scrollTop=0;
 }
 function showGrid(f='all'){
@@ -480,20 +725,22 @@ function showGrid(f='all'){
 }
 function jumpTo(i,mode='all'){
  if(!Number.isInteger(i)||i<1||i>counts[kind]){
-  $('jumpMsg').textContent='شماره‌ای بین ۱ تا '+fa(counts[kind])+' وارد کنید.';return;
+  $('jumpMsg').textContent='Enter a number from 1 to '+String(counts[kind])+'.';return;
  }
  $('jumpDialog').close();visit(i,mode);
 }
 $('jumpForm').onsubmit=e=>{
  e.preventDefault();
- const i=$('position').value.trim().replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)&15);
+ const i=$('position').value.trim().replace(/[\u06f0-\u06f9\u0660-\u0669]/g,d=>d.charCodeAt(0)&15);
  jumpTo(/^\d+$/.test(i)?Number(i):0);
 };
 $('jumpClose').onclick=()=>$('jumpDialog').close();
 $('jumpBtn').onclick=()=>showGrid();
+$('first').onclick=()=>jumpTo(1);
+$('last').onclick=()=>jumpTo(counts[kind]);
 $('firstOpen').onclick=()=>{
  const i=Array.from({length:counts[kind]},(_,i)=>i+1).find(n=>!done(kind,n));
- if(i)jumpTo(i);else $('jumpMsg').textContent='همهٔ موارد این بخش تکمیل شده‌اند.';
+ if(i)jumpTo(i);else $('jumpMsg').textContent='All cases have been answered.';
 };
 $('flagsChip').onclick=()=>showGrid('flag');
 $('startFlags').onclick=()=>jumpTo(Math.min(...flags),'flag');
@@ -504,17 +751,23 @@ $('skip').onclick=()=>visit(neighbor(1));
 $('historyBtn').onclick=goBack;
 $('info').onclick=()=>$('help').showModal();
 $('closeHelp').onclick=()=>$('help').close();
-function sync(text,cls=''){$('sync').textContent=text;$('sync').className=cls}
+function sync(text,cls=''){$('sync').textContent=text;$('sync').className='sync '+(cls==='draft'?'pending':cls)}
 function noteLabel(){
- const size=$('note').value.length;
- $('noteCount').textContent=fa(size)+' از '+fa($('note').maxLength);
- $('noteBtn').textContent=size?'یادداشت · '+fa(size)+' نویسه':'＋ یادداشت';
+ const text=$('note').value.trim();
+ $('noteCount').textContent=$('note').value.length+' / '+$('note').maxLength;
+ $('noteText').textContent=!$('notePanel').hidden?'Note on this case':text?'Note · '+text:'Add a note (optional)';
+ $('noteBtn').classList.toggle('on',!!text);
+ $('noteClear').disabled=$('note').disabled||!text;
 }
 function noteOpen(open){
  $('notePanel').hidden=!open;$('noteBtn').setAttribute('aria-expanded',String(open));noteLabel();
  if(open)$('note').focus();else $('noteBtn').focus();
 }
 $('noteBtn').onclick=()=>noteOpen($('notePanel').hidden);
+$('noteClear').onclick=()=>{
+ if($('note').disabled)return;
+ $('note').value='';$('note').oninput();$('note').focus();
+};
 $('noteDone').onclick=()=>noteOpen(false);
 $('note').oninput=()=>{noteLabel();change();guide()};
 function readClip(k,i){
@@ -536,67 +789,89 @@ function canQuick(){
  return kind==='beats'&&stage==='resident'&&!latest[key(kind,pos)];
 }
 function selectAnswer(value){
- if(saving||!clips||$('answers').disabled)return;
+ if(saving||!clips||$('submit').disabled||performance.now()-arrived<300)return;
  rating=value;updateRatings();change();
  $('note').maxLength=noteLimit(value);noteLabel();guide();
- if(kind==='pauses')$('task').textContent=needsPeaks()?(taps.length?'قلهٔ سمت دیگر فاصله را انتخاب کنید.':'دو قلهٔ دو طرف فاصله را انتخاب کنید.'):groups.pauses.task;
- if($('quick').checked&&canQuick()&&performance.now()-arrived>=300)$('submit').click();
+ if(canQuick())submit();
 }
 function updateRatings(){
- for(const b of $('answers').children)b.setAttribute('aria-pressed',String(b.value===rating));
+ for(const b of $('answers').querySelectorAll('.answer')){
+  b.classList.toggle('chosen',b.value===rating);
+  b.setAttribute('aria-pressed',String(b.value===rating));
+ }
+}
+function showAnswers(){
+ const box=$('answers'),back=$('historyBtn');
+ box.replaceChildren();box.className=kind;
+ const rows=kind==='beats'?['primary','secondary','tagged']:['choices'];
+ for(const name of rows){
+  const row=document.createElement('div');row.className=name;box.append(row);
+ }
+ if(kind==='beats')box.children[1].append(back);
+ for(const [value,title] of Object.entries(groups[kind].options)){
+  const b=document.createElement('button');b.value=value;b.className='answer';
+  let row=0;
+  if(kind==='beats'){
+   const tag=({aberrant:'S',af:'N'})[value];
+   b.dataset.answer=tag||value;
+   b.setAttribute('aria-keyshortcuts',({aberrant:'A',af:'I'})[value]||value);
+   const letter=document.createElement('span');letter.className='k';letter.textContent=b.dataset.answer;
+   const label=document.createElement('span');label.className='w';label.textContent=title;
+   b.append(letter,label);row=tag?2:'FQX'.includes(value)?1:0;
+  }else b.textContent=title;
+  b.onclick=()=>selectAnswer(value);box.children[row].append(b);
+ }
+ updateRatings();
 }
 function change(){
- dirty=true;attempt=null;sync('پیش‌نویس','draft');$('saveStatus').textContent='';
+ dirty=true;attempt=null;sync('Draft','draft');$('saveStatus').textContent='';
 }
 // Both traces share a time axis relative to their own centre, in samples at 128 Hz.
 const FS=128, FULL=30*FS;
-let span=10*FS,offset=0,pin=0,side='a',frame=0;
-function defaultSpan(){return (kind==='morphology'?2:kind==='beats'?6:10)*FS}
-function moveView(samples,center=offset){
+let span=10*FS,offset=0,pin=0,side='a',frame=0,gain=1,customView=false;
+function defaultSpan(){
+ return Math.round(clamp($('waveA').clientWidth/80,4,10)*FS);
+}
+function moveView(samples,center=offset,custom=true){
+ customView=custom;
+ $('centre').disabled=!custom;
  span=clamp(Math.round(samples),2*FS,FULL);
  const bound=(FULL-span)/2;offset=clamp(Math.round(center),-bound,bound);
- const length=span/FS;
- const menu=$('span'),match=[...menu.options].find(o=>+o.value===length);
- menu.value=match?match.value:'custom';
- if(!match)menu.selectedOptions[0].textContent=fa(+length.toFixed(1))+' ث';
  $('wide').setAttribute('aria-pressed',String(span===FULL));
+ $('wide').classList.toggle('on',span===FULL);
  if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()});
 }
-function recenter(){moveView(defaultSpan(),0)}
+function recenter(){moveView(defaultSpan(),0,false)}
 $('centre').onclick=recenter;
 $('wide').onclick=()=>span===FULL?recenter():moveView(FULL,0);
-$('span').onchange=()=>moveView(FS*Number($('span').value));
-$('gain').onchange=paint;
-function adjust(by){
- const gain=$('gain');gain.selectedIndex=clamp(gain.selectedIndex+by,0,gain.options.length-1);paint();
-}
+function adjust(by){gain=clamp(gain*1.25**by,.01,4);paint()}
 $('gainUp').onclick=()=>adjust(1);
 $('gainDown').onclick=()=>adjust(-1);
 function needsPeaks(){return kind==='pauses'&&['pAbsent','pPresent'].includes(rating)&&taps.length!==2}
 function guide(){
- const need=needsPeaks(),locked=$('answers').disabled&&!saving;
- $('saveStatus').classList.toggle('guide',need&&!saving&&!locked);
+ const need=needsPeaks(),locked=$('submit').disabled&&!saving;
+ const message=$('saveStatus');
+ message.classList.toggle('guide',need&&!saving&&!locked);
  if(need&&!saving&&!locked){
-  $('saveStatus').textContent=taps.length?'قلهٔ سمت دیگر فاصله را روی نوار انتخاب کنید.':'برای ثبت این گزینه، دو قلهٔ دو طرف فاصله را روی نوار انتخاب کنید.';
- }else if(!saving&&$('saveStatus').dataset.guide==='true')$('saveStatus').textContent='';
- $('saveStatus').dataset.guide=String(need&&!saving&&!locked);
- if(!saving)$('submit').textContent=locked?'نظر نهایی ثبت شده':need?(taps.length?'انتخاب قلهٔ دوم روی نوار':'انتخاب دو قله روی نوار'):
-   stage==='resident'?'ثبت نظر اولیه و بعدی':'تأیید نظر نهایی و بعدی';
+  message.textContent=taps.length?'Tap the other peak on the strip.':'Tap the two peaks on either side of the interval.';
+ }else if(!saving&&message.dataset.guide==='true')message.textContent='';
+ message.dataset.guide=String(need&&!saving&&!locked);
+ $('submit').hidden=(canQuick()&&!rating)||locked;
+ if(!saving)$('submit').textContent=need?(taps.length?'Select the second peak':'Select two peaks'):
+   stage==='resident'?'Save and next':'Confirm final answer and next';
  return need;
 }
 function measure(){
  $('calipers').hidden=!taps.length;
  $('fine').hidden=!taps.length;
- $('pin').textContent='قلهٔ '+fa(pin+1);
+ $('pin').textContent='Peak '+(pin+1);
  $('pin').disabled=taps.length<2;
- const value=taps.length===2?fa(Math.round(Math.abs(taps[1]-taps[0])*1000/FS))+' ms':'۱ / ۲';
+ const value=taps.length===2?String(Math.round(Math.abs(taps[1]-taps[0])*1000/FS))+' ms' :'1 / 2';
  $('reading').textContent=(kind==='morphology'?side.toUpperCase()+' · ':'')+value;
  $('earlier').disabled=$('later').disabled=$('clear').disabled=saving||(kind==='pauses'&&$('answers').disabled);
 }
 function changePoints(){
- if(kind==='pauses'){
-  change();$('task').textContent=taps.length===2?'فاصله را بررسی کنید و نظر را ثبت کنید.':taps.length?'قلهٔ سمت دیگر فاصله را انتخاب کنید.':groups.pauses.task;
- }
+ if(kind==='pauses')change();
  measure();paint();guide();
 }
 $('clear').onclick=()=>{taps=[];pin=0;changePoints()};
@@ -629,10 +904,10 @@ function overview(d,id){
   const vals=Float64Array.from(signal).sort(),lo=vals[Math.floor(vals.length*.01)],hi=vals[Math.floor(vals.length*.99)];
   return v=>clamp((v-lo)/(hi-lo||1),0,1);
  })();
- g.fillStyle=color('target');g.fillRect(x(offset-span/2),0,w*span/FULL,h);
+ g.fillStyle=color('window');g.fillRect(x(offset-span/2),0,w*span/FULL,h);
  g.strokeStyle=color('muted');g.lineWidth=.8;g.beginPath();
  for(let i=0;i<signal.length;i++)g.lineTo(x(i-d.center),h-3-scale(signal[i])*(h-6));
- g.stroke();g.fillStyle=color('blue');g.fillRect(w/2-1,0,2,h);
+ g.stroke();g.fillStyle=color('target-edge');g.fillRect(w/2-1,0,2,h);
  for(const edge of [offset-span/2,offset+span/2])g.fillRect(x(edge),0,1,h);
 }
 function paint(){
@@ -643,46 +918,48 @@ function paint(){
 function trace(d,c,which){
  const {g,w,h}=canvasSize(c);if(w<=56)return;
  const n=d.uv[0].length,lo=d.center+offset-span/2,from=clamp(Math.ceil(lo),0,n),to=clamp(Math.ceil(lo+span),0,n);
- const top=14,lane=(h-top-22)/3,x=i=>40+(w-49)*(i-lo)/span,start=x(lo),end=x(lo+span);
- const scale=lane*.37*Number($('gain').value)/1000;
- const minor=color('grid'),major=color('major'),text=color('text'),muted=color('muted');
- g.direction='ltr';g.fillStyle=color('paper');g.fillRect(0,0,w,h);
- // Keep the 40 ms grid anchored at the target while panning.
- const step=span/(w-49)>FS*.04?5:1;
- for(let i=Math.ceil((lo-d.center)/(FS*.04*step))*step;i<(lo+span-d.center)/(FS*.04);i+=step){
-  g.fillStyle=i%5?minor:major;g.fillRect(x(d.center+i*FS*.04),top,1,h-top-22);
- }
- g.fillStyle=color('target');g.fillRect(x(d.center-3),top,x(d.center+3)-x(d.center-3),h-top-22);
+ if(h<=40)return;
+ const top=22,lane=(h-top-18)/3,x=i=>w*(i-lo)/span,start=0,end=w;
+ // As on the sprint page, each lead shows 4 mV at gain 1. Case samples are in µV.
+ const scale=lane*gain/4000;
+ const muted=color('muted'),edge=color('target-edge');
+ g.fillStyle=color('paper');g.fillRect(0,0,w,h);
  for(let j=0;j<3;j++){
   const yy=top+lane*(j+.5);
-  g.font='bold 11px sans-serif';g.textAlign='left';g.fillStyle=muted;g.fillText(d.leads[j],3,yy-5,33);
   const vals=d.uv[j].slice(from,to),mid=Float64Array.from(vals).sort()[Math.floor(vals.length/2)]||0;
-  g.save();g.beginPath();g.rect(start,yy-lane/2,end-start,lane);g.clip();
-  const grid=scale*100<2?5:1;
-  for(let i=0;i<=lane/scale/200;i+=grid){
-   g.fillStyle=i%5?minor:major;g.fillRect(start,yy+i*100*scale,end-start,1);
-   if(i)g.fillRect(start,yy-i*100*scale,end-start,1);
+  g.save();g.beginPath();g.rect(start,yy-lane/2,w,lane);g.clip();
+  for(const [step,dv,ink] of [[.04,100,'grid-minor'],[.2,500,'grid-major']]){
+   if(w*step*FS/span<4)continue;
+   g.fillStyle=color(ink);
+   for(let i=Math.ceil(lo/(step*FS));i*step*FS<lo+span;i++){
+    g.fillRect(Math.round(x(i*step*FS)),yy-lane/2,1/devicePixelRatio,lane);
+   }
+   const half=lane/(2*scale);
+   for(let v=Math.ceil((mid-half)/dv)*dv;v<mid+half;v+=dv)g.fillRect(0,Math.round(yy-(v-mid)*scale),w,1/devicePixelRatio);
   }
-  g.strokeStyle=text;g.lineWidth=1.15;g.beginPath();
+  g.fillStyle=color('target');g.fillRect(x(d.center-.15*FS),yy-lane/2,w*.3*FS/span,lane);
+  g.strokeStyle=edge;g.lineWidth=1.5;g.setLineDash([4,4]);g.beginPath();
+  g.moveTo(x(d.center),yy-lane/2);g.lineTo(x(d.center),yy+lane/2);g.stroke();g.setLineDash([]);
+  g.strokeStyle=color('trace');g.lineWidth=1.4;g.lineJoin='round';g.beginPath();
   vals.forEach((v,i)=>g.lineTo(x(i+from),yy-(v-mid)*scale));g.stroke();g.restore();
-  g.fillStyle=muted;g.fillRect(start-4,yy-250*scale,2,500*scale);
-  if(vals.some(v=>Math.abs(v-mid)*scale>lane*.5)){g.fillStyle=color('orange');g.fillText('↕',6,yy+12)}
+  g.font='600 11px system-ui';g.textAlign='left';g.fillStyle=muted;g.fillText(d.leads[j],12,yy-lane/2+14);
+  if(vals.some(v=>Math.abs(v-mid)*scale>lane*.5)){g.fillStyle=color('warn');g.fillText('↕',6,yy+12)}
  }
  g.fillStyle=color('line');g.fillRect(start,top,clamp(x(0),start,end)-start,h-top-22);
  g.fillRect(clamp(x(n),start,end),top,end-clamp(x(n),start,end),h-top-22);
  g.font='11px monospace';g.textAlign='center';g.fillStyle=muted;
- const inc=Math.max(1,Math.ceil(span*36/(FS*(w-49))));
+ const inc=Math.max(1,Math.ceil(span*36/(FS*w)));
  for(let i=-Math.floor(15/inc)*inc;i<=15;i+=inc){
-  const xx=x(d.center+i*FS);if(xx>=start&&xx<=end-6)g.fillText(i+'s',xx,h-5);
+  const xx=x(d.center+i*FS);if(xx>18&&xx<w-18)g.fillText((i>0?'+':'')+i+' s',xx,h-5);
  }
  const tx=x(d.center);
  if(tx>=start&&tx<=end){
-  g.strokeStyle=g.fillStyle=color('blue');g.beginPath();g.setLineDash([5,4]);g.moveTo(tx,top);g.lineTo(tx,h-22);g.stroke();g.setLineDash([]);
+  g.fillStyle=edge;
   g.beginPath();g.moveTo(tx-5,4);g.lineTo(tx+5,4);g.lineTo(tx,11);g.fill();
  }
  if(side===which)taps.forEach((sample,i)=>{
   const at=x(sample);if(at<start||at>end)return;
-  g.fillStyle=color('orange');g.fillRect(at,top,i===pin?2:1,h-top-22);g.fillText(i+1,at,11);
+  g.fillStyle=color('warn');g.fillRect(at,top,i===pin?2:1,h-top-22);g.fillText(i+1,at,11);
  });
 }
 const clearGestures=[];
@@ -691,7 +968,7 @@ function gestures(which){
  const pointers=new Map();
  let initial,lastTap=null;
  clearGestures.push(()=>{pointers.clear();initial=lastTap=null});
- const fraction=e=>(e.clientX-c.getBoundingClientRect().left-40)/(c.clientWidth-49)-.5;
+ const fraction=e=>(e.clientX-c.getBoundingClientRect().left)/c.clientWidth-.5;
  const distance=([a,b])=>Math.max(20,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
  const midpoint=pts=>(fraction(pts[0])+fraction(pts[1]))/2;
  function snapshot(moved){
@@ -711,7 +988,7 @@ function gestures(which){
    const zoom=clamp(initial.span*initial.dist/distance(pts),2*FS,FULL);
    moveView(zoom,initial.focus-midpoint(pts)*zoom);
   }else if(initial.moved||Math.hypot(dx,e.clientY-initial.y)>5){
-   initial.moved=true;moveView(span,initial.offset-dx*initial.span/(c.clientWidth-49));
+   initial.moved=true;moveView(span,initial.offset-dx*initial.span/c.clientWidth);
   }
  };
  c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{
@@ -731,7 +1008,7 @@ function gestures(which){
   if(!clips||e.ctrlKey&&Math.abs(e.deltaY)>300)return;
   e.preventDefault();
   const zoom=clamp(span*Math.exp(e.deltaY*.0015),2*FS,FULL);
-  if(Math.abs(e.deltaX)>Math.abs(e.deltaY))moveView(span,offset+e.deltaX*span/(c.clientWidth-49));
+  if(Math.abs(e.deltaX)>Math.abs(e.deltaY))moveView(span,offset+e.deltaX*span/c.clientWidth);
   else moveView(zoom,offset+fraction(e)*(span-zoom));
  };
  const seek=e=>moveView(span,(clamp((e.clientX-o.getBoundingClientRect().left)/o.clientWidth,0,1)-.5)*FULL);
@@ -756,17 +1033,17 @@ function decode(r,k){
  return {choice:r.rating,note:r.note};
 }
 function saveBadge(){
- if(dirty)sync('پیش‌نویس','draft');
- else if(!navigator.onLine)sync('آفلاین','draft');
- else if(latest[key(kind,pos)])sync('ثبت شده');
- else sync('بی‌پاسخ');
+ if(dirty)sync('Draft','draft');
+ else if(!navigator.onLine)sync('Offline','draft');
+ else sync(latest[key(kind,pos)]?'Saved':'Ready');
 }
 async function openCase(k,i,notice=''){
  if(!Number.isInteger(i)||i<1||i>counts[k]||saving)return;
- if(k!==kind)$('gain').value='1';
+ const direction=clips&&kind===k?(i>pos?'arrive-next':'arrive-back'):'';
+ if(k!==kind)gain=1;
  reset();const ticket=version;
  kind=k;pos=i;$('back').hidden=false;
- status('در حال دریافت نوار…','busy');
+ status('Loading strip…','busy');
  try{
   const [a,b]=await Promise.all([readClip(k,i),sb.from('case_opinions').select('id,stage,rating,note,peaks')
    .eq('batch',batch).eq('kind',k).eq('position',i).order('seq',{ascending:false}).limit(1)]);
@@ -774,64 +1051,69 @@ async function openCase(k,i,notice=''){
   clips=a.clips;const prior=check(b)[0];latest[key(k,i)]=prior;
   const locked=prior?.stage==='physician'&&stage==='resident';
   const g=groups[k],pair=k==='morphology';
-  $('title').textContent=g.title+' · '+stageName(stage);$('task').textContent=g.task;
+  $('task').textContent=stageName(stage)+(g.task?' · '+g.task:'');
+  $('instructions').textContent=g.help;
   $('second').hidden=$('caption').hidden=!pair;$('plots').classList.toggle('pair',pair);
   const decoded=decode(prior,k);
   $('previous').hidden=!prior;
-  if(prior)$('previous').textContent=(prior.stage==='physician'?'نظر نهایی پزشک':'نظر اولیهٔ رزیدنت')+' · '+
-    (decoded.choice==='gap'?'فاصلهٔ طولانی، وضعیت موج P قبلاً ثبت نشده':g.options[decoded.choice])+
+  if(prior)$('previous').textContent=(prior.stage==='physician'?'Final physician answer':'Resident answer')+' · '+
+    (decoded.choice==='gap'?'Long interval, P activity not recorded':g.options[decoded.choice])+
     (decoded.note?' — '+decoded.note:'');
   rating=decoded.choice==='gap'?'':decoded.choice;taps=prior?.peaks.slice()||[];pin=0;side='a';
   $('note').maxLength=noteLimit(rating);
   $('note').value=prior?.stage===stage?decoded.note:'';
-  $('notePanel').hidden=true;$('noteBtn').setAttribute('aria-expanded','false');noteLabel();
-  $('answers').replaceChildren();$('answers').className=k;
-  for(const [value,title] of Object.entries(g.options)){
-   const button=document.createElement('button');button.value=value;
-   if(k==='beats'){
-    const letter=document.createElement('b');letter.textContent=({aberrant:'S',af:'N'})[value]||value;
-    const label=document.createElement('span');label.dir='rtl';label.textContent=title;
-    button.append(letter,label);
-   }else{button.dir='rtl';button.textContent=title}
-   button.onclick=()=>selectAnswer(value);$('answers').append(button);
-  }
+  $('notePanel').hidden=true;$('noteBtn').setAttribute('aria-expanded','false');
+  showAnswers();
   $('note').disabled=$('answers').disabled=$('clear').disabled=$('submit').disabled=locked;
-  $('quickLabel').hidden=!canQuick();
-  $('view').hidden=false;$('title').hidden=false;document.body.classList.add('reviewing');
+  noteLabel();
+  // A locked beat still needs a working Back button in the usual row.
+  if(locked&&k==='beats'){
+   $('answers').disabled=false;
+   for(const b of $('answers').querySelectorAll('.answer'))b.disabled=true;
+  }
+  $('view').hidden=false;
   status();if(notice)sync(notice);else saveBadge();
-  updateRatings();drawNav();measure();guide();recenter();paint();window.scrollTo(0,0);
+  drawNav();measure();guide();recenter();paint();window.scrollTo(0,0);
+  for(const node of document.querySelectorAll('.scope,#progressText')){
+   node.classList.remove('arrive-next','arrive-back');
+   if(direction)node.classList.add(direction);
+  }
+  const actions=document.querySelector('.actions');
+  actions.scrollTop=0;
+  actions.classList.add('settling');
+  setTimeout(()=>{if(ticket===version)actions.classList.remove('settling')},300);
   arrived=performance.now();preload();
- }catch{if(ticket===version){clips=null;status('نوار دریافت نشد. دوباره تلاش کنید.','error')}}
+ }catch{if(ticket===version){clips=null;status('Could not load this strip. Try again.','error')}}
 }
 $('back').onclick=()=>{if(leave())load(stage)};
 $('retry').onclick=()=>{if(leave())location.reload()};
 function finish(){
  const remaining=flags.size,oldKind=kind;
- reset();$('home').hidden=false;status('نظر ثبت شد. مرور این بخش تمام شد.');list();
+ reset();$('home').hidden=false;status('Saved. Review complete.');list();
  if(remaining){
-  status('ثبت شد. '+fa(remaining)+' مورد نشان‌دار در بخش '+groups[oldKind].title+' دارید.');
+  status('Saved. '+groups[oldKind].title+' · '+remaining+' flagged.');
  }
 }
 async function submit(retry=false){
  if(saving||!clips||$('submit').disabled)return;
  const prior=latest[key(kind,pos)];
- if(!rating){$('saveStatus').textContent='ابتدا یک گزینه انتخاب کنید.';return}
+ if(!rating){$('saveStatus').textContent='Choose an answer first.';return}
  if(guide()){
   $('waveA').scrollIntoView({block:'center'});
-  $('task').textContent=taps.length?'قلهٔ سمت دیگر فاصله را انتخاب کنید.':'روی دو قلهٔ دو طرف فاصله بزنید تا زمان نمایش داده شود.';
   return;
  }
  const tag=subtypes[rating],text=$('note').value.trim();
  if(/^#(?:p_present_no_qrs|p_absent_no_qrs|af)(?:\s|$)/.test(text)){
-  $('saveStatus').textContent='به جای کد ابتدای یادداشت، گزینهٔ مربوط را انتخاب کنید.';return;
+  $('saveStatus').textContent='Choose the matching answer and remove the reserved tag from your note.';return;
  }
  const note=tag?(tag.tag+' '+text).trim():text;
- if(note.length>500){$('saveStatus').textContent='یادداشت را کوتاه‌تر کنید.';return}
- if(stage==='physician'&&!retry&&!confirm('نظر نهایی پزشک ثبت شود؟\n'+groups[kind].options[rating]))return;
+ if(note.length>500){$('saveStatus').textContent='Please shorten your note.';return}
+ if(stage==='physician'&&!retry&&!confirm('Confirm the final physician answer?\n'+groups[kind].options[rating]))return;
  const ticket=version;
  saving=true;dirty=true;
  $('submit').disabled=$('note').disabled=$('answers').disabled=$('clear').disabled=true;
- $('saveStatus').textContent='در حال ثبت…';sync('در حال ثبت','busy');measure();
+ $('submit').hidden=canQuick();
+ $('saveStatus').textContent='Saving…';sync('Saving','busy');measure();
  try{
   attempt??={id:crypto.randomUUID(),batch,kind,position:pos,stage,prior:prior?.id||null,rating:tag?.code||rating,
     note,peaks:kind==='pauses'&&taps.length===2?taps.slice().sort((a,b)=>a-b):[]};
@@ -842,8 +1124,8 @@ async function submit(retry=false){
    const stored=check(await sb.from('case_opinions').select('id').eq('id',entry.id));
    if(ticket!==version)return;
    if(!stored.length){
-    attempt=null;sync('تداخل ثبت','draft');
-    $('saveStatus').textContent='روی دستگاه دیگری نظر تازه‌ای ثبت شده است. مورد را از فهرست دوباره باز کنید.';return;
+    attempt=null;$('submit').hidden=false;sync('Conflict','draft');
+    $('saveStatus').textContent='This answer has changed on another device. Reopen the case from the list.';return;
    }
   }else if(check(result)?.id!==entry.id)throw Error();
   latest[key(kind,pos)]=entry;dirty=false;saving=false;attempt=null;
@@ -851,12 +1133,12 @@ async function submit(retry=false){
   const n=flagPass?[...flags].sort((a,b)=>a-b).find(i=>!flagSeen.has(i)):next(kind,pos);
   if(n){
    trail.push({i:pos,mode:flagPass?'flag':pendingOnly?'pending':'all'});
-   await openCase(kind,n,'قبلی ثبت شد');
+   await openCase(kind,n,'Saved');
   }else finish();
  }catch{
   if(ticket===version){
-   sync('ثبت نشد','draft');
-   $('saveStatus').textContent='ثبت تأیید نشد. صفحه را نبندید. اتصال را بررسی و دوباره ثبت کنید.';
+   $('submit').hidden=false;sync('Unsaved','draft');
+   $('saveStatus').textContent='Save failed. Keep this page open, check the connection and try again.';
   }
  }finally{
   saving=false;
@@ -867,7 +1149,7 @@ async function submit(retry=false){
  }
 }
 $('submit').onclick=()=>submit();
-window.addEventListener('offline',()=>{if(clips&&!saving)sync('آفلاین','draft')});
+window.addEventListener('offline',()=>{if(clips&&!saving)sync('Offline','draft')});
 window.addEventListener('online',()=>{if(attempt&&dirty&&!saving)submit(true);else if(clips&&!saving)saveBadge()});
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||!clips||saving||document.querySelector('dialog[open]'))return;
@@ -881,6 +1163,9 @@ window.addEventListener('keydown',e=>{
  if(k==='arrowleft')$('prev').click();
  else if(k==='arrowright')$('skip').click();
  else if(k==='backspace')goBack();
+ else if(k==='home')visit(1,'all');
+ else if(k==='end')visit(counts[kind],'all');
+ else if(k==='pageup'||k==='pagedown')visit(clamp(pos+(k==='pageup'?-10:10),1,counts[kind]),'all');
  else if(k==='g')showGrid();
  else if(k==='d')toggleFlag();
  else if(k==='c')recenter();
@@ -889,7 +1174,7 @@ window.addEventListener('keydown',e=>{
  else if(k==='-')adjust(-1);
  else if(k==='/')noteOpen(true);
  else if(k==='?')$('help').showModal();
- else if(k==='enter'&&(!e.target.matches('button')||e.target.closest('#answers')))$('submit').click();
+ else if(k==='enter'&&(!e.target.matches('button')||e.target.matches('.answer')))$('submit').click();
  else if(values.includes(code))selectAnswer(code);
  else if(/^[1-4]$/.test(k))selectAnswer(values[Number(k)-1]);
  else return;
@@ -897,20 +1182,20 @@ window.addEventListener('keydown',e=>{
 });
 $('logout').onclick=async()=>{
  if(!leave())return;
- reset();stripCache.clear();uid=null;latest={};
+ reset();$('logout').hidden=false;stripCache.clear();uid=null;latest={};
  const {error}=await sb.auth.signOut({scope:'local'});
- if(error)status('خروج کامل نشد. دوباره تلاش کنید.','error');
+ if(error){status('Sign out failed. Try again.','error');$('retry').after($('logout'))}
  else location.reload();
 };
-$('login').onsubmit=async e=>{
+$('loginForm').onsubmit=async e=>{
  e.preventDefault();$('enter').disabled=true;
  try{
   check(await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));
   $('password').value='';await load();
- }catch{status('ورود انجام نشد. مشخصات حساب و اتصال را بررسی کنید.','error')}
+ }catch{status('Sign in failed. Check your email, password and connection.','error')}
  finally{$('enter').disabled=false}
 };
-function redraw(){if(clips){paint();drawRail(pos)}}
+function redraw(){if(clips){if(!customView)recenter();paint();drawRail(pos)}}
 window.addEventListener('resize',redraw);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
 window.addEventListener('beforeunload',event=>{if(dirty||saving){event.preventDefault();event.returnValue=''}});
@@ -925,7 +1210,7 @@ try{
   if(uid&&session?.user?.id!==uid){reset();stripCache.clear();uid=null;latest={};location.reload()}
  });
  load();
-}catch{status('بارگذاری سامانه انجام نشد. اتصال را بررسی کنید.','error')}
+}catch{status('Could not load the review page. Check your connection.','error')}
 </script>
 </body>
 </html>
